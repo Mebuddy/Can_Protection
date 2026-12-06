@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Elantra CN7 / MG EV Bench — GDS &amp; CANalyzer IDS</title>
+<style>
+  :root {
+    --bg: #0f1419;
+    --panel: #182028;
+    --panel-border: #2a3642;
+    --steel: #94a3b8;
+    --text: #e2e8f0;
+    --accent: #38bdf8;
+    --green: #22c55e;
+    --red: #ef4444;
+    --amber: #f59e0b;
+    --mono: "Cascadia Code", "Fira Code", "Consolas", monospace;
+    --sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-height: 100vh;
+  }
+  header {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 6px;
+    padding: 12px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .brand { display: flex; align-items: center; gap: 16px; }
+  .brand h1 { font-size: 16px; font-weight: 600; letter-spacing: 0.4px; }
+  .vcan-badge {
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 4px;
+    background: #1e293b;
+    border: 1px solid var(--panel-border);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
+  .dot.up { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .mode-group { display: flex; gap: 6px; }
+  .mode-btn {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 7px 14px;
+    border: 1px solid var(--panel-border);
+    background: #111820;
+    color: var(--steel);
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .mode-btn.active[data-mode="vulnerable"] { background: rgba(239,68,68,0.18); border-color: var(--red); color: #fca5a5; }
+  .mode-btn.active[data-mode="protocol"] { background: rgba(56,189,248,0.18); border-color: var(--accent); color: #7dd3fc; }
+  .mode-btn.active[data-mode="ml"] { background: rgba(34,197,94,0.18); border-color: var(--green); color: #86efac; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 6px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .card-title {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--steel);
+    border-bottom: 1px solid var(--panel-border);
+    padding-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .vin-box {
+    font-family: var(--mono);
+    font-size: 14px;
+    background: #111820;
+    border: 1px solid var(--panel-border);
+    padding: 8px 12px;
+    border-radius: 4px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .dtc-banner {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 10px;
+    border-radius: 4px;
+    text-align: center;
+  }
+  .dtc-banner.ok { background: rgba(34,197,94,0.12); border: 1px solid var(--green); color: #86efac; }
+  .dtc-banner.fail { background: rgba(239,68,68,0.18); border: 1px solid var(--red); color: #fca5a5; }
+
+  table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #222d38; }
+  th { color: var(--steel); font-weight: 600; font-size: 11px; text-transform: uppercase; }
+  .dtc-row.concealed td { color: var(--red); opacity: 0.85; }
+  .dtc-row.healthy td:last-child { color: var(--green); }
+
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .metric-box {
+    background: #111820;
+    border: 1px solid var(--panel-border);
+    border-radius: 4px;
+    padding: 10px 12px;
+  }
+  .metric-label { font-size: 11px; color: var(--steel); text-transform: uppercase; }
+  .metric-val { font-family: var(--mono); font-size: 20px; font-weight: 700; margin-top: 4px; color: var(--accent); }
+
+  .attack-bar { display: flex; flex-wrap: wrap; gap: 6px; }
+  .atk-btn {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 6px 10px;
+    border: 1px solid var(--panel-border);
+    background: #111820;
+    color: var(--text);
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .atk-btn:hover { border-color: var(--amber); color: var(--amber); }
+  .atk-btn.demo { border-color: var(--accent); color: var(--accent); }
+  .atk-btn.stop { border-color: var(--red); color: #fca5a5; }
+
+  .trace-wrap {
+    max-height: 280px;
+    overflow-y: auto;
+    border: 1px solid var(--panel-border);
+    border-radius: 4px;
+    background: #0b1015;
+  }
+  .act-ALLOW { color: var(--green); font-weight: 600; }
+  .act-BLOCK { color: var(--red); font-weight: 600; }
+  .act-INFO { color: var(--amber); }
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Elantra CN7 / MG EV Bench</h1>
+      <div class="vcan-badge">
+        <span id="vcan-dot" class="dot"></span>
+        <span id="vcan-text">vcan0: DOWN</span>
+      </div>
+    </div>
+    <div class="mode-group">
+      <button class="mode-btn active" data-mode="vulnerable" onclick="setMode('vulnerable')">VULNERABLE</button>
+      <button class="mode-btn" data-mode="protocol" onclick="setMode('protocol')">STATEFUL PROTOCOL</button>
+      <button class="mode-btn" data-mode="ml" onclick="setMode('ml')">ONLINE ML (RIVER)</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <div class="card-title">
+        <span>OEM Scan Tool (Hyundai GDS)</span>
+        <span id="scan-status" style="font-family:var(--mono);color:var(--green)">SESSION ACTIVE</span>
+      </div>
+      <div class="vin-box">
+        <span style="color:var(--steel)">VIN (0xF190)</span>
+        <span id="vin-val">KMHLN4AJ2PU041928</span>
+      </div>
+      <div id="dtc-banner" class="dtc-banner ok">DIAGNOSTIC LINK NOMINAL — 4 DTCs READ</div>
+      <table>
+        <thead>
+          <tr><th>Code</th><th>Description</th><th>Status</th></tr>
+        </thead>
+        <tbody id="dtc-body"></tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <div class="card-title">
+        <span>IDS &amp; Performance Metrics</span>
+        <span id="active-attack-lbl" style="font-family:var(--mono);color:var(--steel)">IDLE</span>
+      </div>
+      <div class="metrics-grid">
+        <div class="metric-box">
+          <div class="metric-label">Valid UDS Delivery</div>
+          <div id="m-uds" class="metric-val">100.0%</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">Blocked Attacks</div>
+          <div id="m-blocked" class="metric-val" style="color:var(--green)">0</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">False Positives</div>
+          <div id="m-fp" class="metric-val" style="color:var(--amber)">0</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">Avg Latency</div>
+          <div id="m-lat" class="metric-val">0.0 us</div>
+        </div>
+      </div>
+      <div class="card-title" style="margin-top:4px;border-bottom:none;padding-bottom:0">
+        <span>HalfSpaceTrees Anomaly Score (0.00 - 1.00)</span>
+        <span id="ml-score-lbl" style="font-family:var(--mono);color:var(--accent)">0.000 (thresh 0.72)</span>
+      </div>
+      <svg id="sparkline" viewBox="0 0 400 70" style="width:100%;height:70px;background:#0b1015;border:1px solid var(--panel-border);border-radius:4px;">
+        <line x1="0" y1="19.6" x2="400" y2="19.6" stroke="#ef4444" stroke-width="1" stroke-dasharray="4 3" />
+        <polyline id="spark-poly" fill="none" stroke="#38bdf8" stroke-width="2" points="" />
+      </svg>
+      <div class="card-title" style="margin-top:4px;border-bottom:none;padding-bottom:0">Attack Launcher</div>
+      <div class="attack-bar">
+        <button class="atk-btn" onclick="launchAttack('a1')">A1</button>
+        <button class="atk-btn" onclick="launchAttack('a2')">A2</button>
+        <button class="atk-btn" onclick="launchAttack('a3')">A3</button>
+        <button class="atk-btn" onclick="launchAttack('a4')">A4</button>
+        <button class="atk-btn" onclick="launchAttack('a5')">A5</button>
+        <button class="atk-btn" onclick="launchAttack('a6')">A6</button>
+        <button class="atk-btn" onclick="launchAttack('a7')">A7</button>
+        <button class="atk-btn" onclick="launchAttack('a8')">A8</button>
+        <button class="atk-btn" style="border-color:var(--red);color:#fca5a5" onclick="launchAttack('a9_zeroday')">Launch Unseen Zero-Day (A9)</button>
+        <button class="atk-btn demo" onclick="launchAttack('elantra_demo')">Elantra Demo</button>
+        <button class="atk-btn" style="border-color:var(--green);color:#86efac" onclick="resetBaseline()">Reset / Re-Learn Baseline</button>
+        <button class="atk-btn stop" onclick="launchAttack('stop')">Stop</button>
+      </div>
+    </section>
+  </div>
+
+  <section class="card">
+    <div class="card-title">
+      <span>CANalyzer Frame Trace (UDP 9999)</span>
+      <span id="frame-count" style="font-family:var(--mono)">0 frames</span>
+    </div>
+    <div class="trace-wrap">
+      <table>
+        <thead>
+          <tr><th>Time</th><th>ID</th><th>PCI</th><th>Bytes</th><th>Anomaly Score</th><th>Verdict</th></tr>
+        </thead>
+        <tbody id="trace-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+<script>
+  async function setMode(mode) {
+    await fetch('/api/mode', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({mode})
+    });
+  }
+
+  async function launchAttack(scenario) {
+    await fetch('/api/attack', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({scenario})
+    });
+  }
+
+  async function resetBaseline() {
+    await fetch('/api/ml/reset', { method: 'POST' });
+  }
+
+  const es = new EventSource('/events');
+  es.onmessage = (ev) => {
+    const d = JSON.parse(ev.data);
+
+    const dot = document.getElementById('vcan-dot');
+    const vtxt = document.getElementById('vcan-text');
+    dot.className = d.vcan_up ? 'dot up' : 'dot';
+    vtxt.textContent = d.vcan_up ? 'vcan0: UP' : 'vcan0: DOWN';
+
+    document.querySelectorAll('.mode-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.mode === d.mode);
+    });
+
+    document.getElementById('vin-val').textContent = d.vin || 'N/A';
+
+    const concealed = (d.mode === 'vulnerable' && d.under_attack);
+    const banner = document.getElementById('dtc-banner');
+    const scanStatus = document.getElementById('scan-status');
+    if (concealed) {
+      banner.className = 'dtc-banner fail';
+      banner.textContent = 'DTCs CONCEALED / DIAGNOSTIC TIMEOUT';
+      scanStatus.textContent = 'TIMEOUT';
+      scanStatus.style.color = 'var(--red)';
+    } else {
+      banner.className = 'dtc-banner ok';
+      banner.textContent = 'DIAGNOSTIC LINK NOMINAL — 4 DTCs READ';
+      scanStatus.textContent = 'SESSION ACTIVE';
+      scanStatus.style.color = 'var(--green)';
+    }
+
+    const dtcBody = document.getElementById('dtc-body');
+    dtcBody.innerHTML = (d.dtcs || []).map(r => `
+      <tr class="dtc-row ${concealed ? 'concealed' : 'healthy'}">
+        <td>${r.code}</td>
+        <td>${concealed ? '---' : r.desc}</td>
+        <td>${concealed ? 'TIMEOUT' : r.status}</td>
+      </tr>
+    `).join('');
+
+    const m = d.metrics || {};
+    document.getElementById('m-uds').textContent = `${Number(m.uds_delivery_pct ?? 100).toFixed(1)}%`;
+    document.getElementById('m-blocked').textContent = m.blocked_attacks ?? 0;
+    document.getElementById('m-fp').textContent = m.false_positives ?? 0;
+    document.getElementById('m-lat').textContent = `${Number(m.avg_latency_us ?? 0).toFixed(1)} us`;
+    document.getElementById('active-attack-lbl').textContent = d.active_attack ? `ACTIVE: ${d.active_attack.toUpperCase()}` : 'IDLE';
+
+    const scores = d.ml_scores || [];
+    const lastScore = Number(m.anomaly_score ?? (scores.length ? scores[scores.length - 1] : 0));
+    document.getElementById('ml-score-lbl').textContent = `${lastScore.toFixed(3)} (thresh 0.72)`;
+    const poly = document.getElementById('spark-poly');
+    if (scores.length > 0) {
+      const pts = scores.map((s, i) => {
+        const x = scores.length === 1 ? 400 : (i / (scores.length - 1)) * 400;
+        const y = 70 - Math.max(0, Math.min(1, s)) * 70;
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(' ');
+      poly.setAttribute('points', pts);
+      poly.setAttribute('stroke', lastScore >= 0.72 ? '#ef4444' : '#38bdf8');
+    } else {
+      poly.setAttribute('points', '');
+    }
+
+    const frames = d.frames || [];
+    document.getElementById('frame-count').textContent = `${frames.length} frames`;
+    document.getElementById('trace-body').innerHTML = frames.map(f => {
+      const v = (f.verdict || f.action || 'ALLOW').toUpperCase();
+      const cls = v === 'DROP' || v === 'BLOCK' ? 'act-BLOCK' : (v === 'ALLOW' ? 'act-ALLOW' : 'act-INFO');
+      const sc = Number(f.anomaly_score ?? 0).toFixed(3);
+      return `
+        <tr>
+          <td>${f.time}</td>
+          <td>${f.id}</td>
+          <td>${f.pci || f.type || '-'}</td>
+          <td>${f.bytes || f.data || ''}</td>
+          <td>${sc}</td>
+          <td class="${cls}">${v}</td>
+        </tr>
+      `;
+    }).join('');
+  };
+</script>
+</body>
+</html>
