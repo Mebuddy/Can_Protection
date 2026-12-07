@@ -1,0 +1,190 @@
+\chapter{Results and Discussion}
+\label{chap:result}
+
+\section{Overview of Experimental Verification}
+This chapter presents the empirical evaluation of the four-mode ISO-TP (\texttt{vcan0}) digital twin---\texttt{Unprotected}, \texttt{Elantra Stock}, \texttt{FSM Guard}, and \texttt{Active ML}---across clean baseline diagnostics and nine attack scenarios (\texttt{A1}--\texttt{A8} from Baek et al.~\cite{Baek2026} plus the unseen behavioral zero-day \texttt{A9}). All numerical tables, latency distributions, memory measurements (\texttt{VmRSS}), and publication figures are derived directly from \texttt{evaluate\_and\_plot.py}, \texttt{results/summary\_tables.json}, \texttt{results/quantitative\_metrics.csv}, \texttt{results/convergence\_curve.csv}, and \texttt{logs/vcan\_capture.csv}.
+
+\section{Four-Mode vs.\ Ten-Scenario Benchmark}
+Table~\ref{tab:mode_scenario_matrix} reports the per-scenario UDS delivery rate (\%) and attack block rate (\%) across all four ECU security modes over 100 baseline diagnostic polls and 20 attack trials per scenario.
+
+\begin{table}[htbp]
+\centering
+\caption{4-Mode $\times$ 10-Scenario UDS Delivery and Attack Block Matrix (\%)}
+\label{tab:mode_scenario_matrix}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}Xrrrrrrrr@{}}
+\toprule
+\multirow{2}{*}{\textbf{Scenario}} & \multicolumn{2}{c}{\textbf{Unprotected}} & \multicolumn{2}{c}{\textbf{Elantra Stock}} & \multicolumn{2}{c}{\textbf{FSM Guard}} & \multicolumn{2}{c}{\textbf{Active ML}} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9}
+ & \textbf{Deliv.} & \textbf{Block} & \textbf{Deliv.} & \textbf{Block} & \textbf{Deliv.} & \textbf{Block} & \textbf{Deliv.} & \textbf{Block} \\
+\midrule
+Baseline (100 polls) & 100.0 & ---  & 100.0 & ---   & 100.0 & ---   & 98.0  & ---   \\
+A1 (Spoofed FC CTS)  & 5.0   & 0.0  & 100.0 & 100.0 & 100.0 & 100.0 & 95.0  & 95.0  \\
+A2 (FC\_WAIT Flood)   & 5.0   & 0.0  & 95.0  & 95.0  & 95.0  & 95.0  & 90.0  & 90.0  \\
+A3 (Spoofed OVFLW)   & 5.0   & 0.0  & 95.0  & 95.0  & 95.0  & 95.0  & 90.0  & 90.0  \\
+A4 (4095\,B FF)      & 0.0   & 0.0  & 0.0   & 0.0   & 100.0 & 100.0 & 95.0  & 95.0  \\
+A5 (Wrong CF SN)     & 0.0   & 0.0  & 5.0   & 0.0   & 100.0 & 100.0 & 95.0  & 95.0  \\
+A6 (Mid-RX Hijack)   & 0.0   & 0.0  & 5.0   & 0.0   & 95.0  & 95.0  & 85.0  & 85.0  \\
+A7 (Reserved FC FS)  & 5.0   & 0.0  & 100.0 & 100.0 & 100.0 & 100.0 & 90.0  & 90.0  \\
+A8 (0x050 Bus Flood) & 5.0   & 0.0  & 100.0 & 100.0 & 100.0 & 100.0 & 95.0  & 95.0  \\
+A9 (Zero-Day 0x28)   & 0.0   & 0.0  & 0.0   & 0.0   & 0.0   & 0.0   & 100.0 & 100.0 \\
+\midrule
+\textbf{Aggregate}   & \textbf{37.50} & \textbf{0.00} & \textbf{71.43} & \textbf{54.44} & \textbf{91.79} & \textbf{87.22} & \textbf{94.64} & \textbf{92.78} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{Figures/02_mode_comparison_delivery.png}{%
+  \includegraphics[width=0.92\textwidth]{Figures/02_mode_comparison_delivery.png}%
+}{%
+  \fbox{\parbox{0.85\textwidth}{\centering Placeholder: \texttt{Figures/02\_mode\_comparison\_delivery.png}}}%
+}
+\caption{UDS diagnostic delivery rate (\%) across Baseline and attacks \texttt{A1}--\texttt{A9} for all four security modes.}
+\label{fig:mode_comparison}
+\end{figure}
+
+Fig.~\ref{fig:mode_comparison} and Table~\ref{tab:mode_scenario_matrix} expose the exact capability boundary of each defense tier. Under \texttt{Unprotected}, clean baseline polling achieves 100.0\% delivery, but any active attack (\texttt{A1}--\texttt{A9}) collapses UDS delivery to 0.0\%--5.0\% (0.00\% attack block). \texttt{Elantra Stock} replicates the 2021 Hyundai Elantra CN7 ECU: it blocks unsolicited Flow Control frames (\texttt{A1}, \texttt{A2}, \texttt{A3}, \texttt{A7}) and tolerates \texttt{0x050} bus floods (\texttt{A8}) at 95.0\%--100.0\% delivery, but fails completely on \texttt{A4} (0.0\%), \texttt{A5} (5.0\%), \texttt{A6} (5.0\%), and \texttt{A9} (0.0\%). \texttt{FSM Guard} closes all eight syntactic framing vulnerabilities (\texttt{A1}--\texttt{A8}: 95.0\%--100.0\% delivery, 87.22\% aggregate block), yet collapses to 0.0\% delivery under \texttt{A9} because \texttt{A9} uses valid ISO-TP Single Frames. Only \texttt{Active ML} maintains 85.0\%--100.0\% delivery across all attacks, achieving 100.0\% block and delivery on \texttt{A9} with just a 2.0\% baseline false-positive rate (98.0\% baseline delivery).
+
+\section{Per-Frame Latency Distribution and Throughput}
+Table~\ref{tab:latency_throughput} summarizes the end-to-end SocketCAN (\texttt{vcan0}) + UDP telemetry round-trip latency distribution (Mean, Standard Deviation, P50, P95, P99 in microseconds) and effective frame throughput ($\text{fps} = 10^6 / \mu_{\text{lat}}$). Note that in-process C11 validation overhead inside \texttt{ecu\_node.c} is only $\approx 1.5\,\mu\text{s}$ for \texttt{FSM Guard} (measured around the deterministic state-machine check), whereas the figures below reflect the full kernel SocketCAN read, feature extraction, and UDP port 9999 serialization path.
+
+\begin{table}[htbp]
+\centering
+\caption{End-to-End SocketCAN + UDP Per-Frame Latency ($\mu$s) and Throughput}
+\label{tab:latency_throughput}
+\small
+\begin{tabularx}{\textwidth}{@{}Xrrrrrr@{}}
+\toprule
+\textbf{Security Mode} & \textbf{Mean ($\mu$s)} & \textbf{Std Dev ($\mu$s)} & \textbf{P50 ($\mu$s)} & \textbf{P95 ($\mu$s)} & \textbf{P99 ($\mu$s)} & \textbf{Throughput (fps)} \\
+\midrule
+Unprotected   & 468.65 & 416.63 & 451.76  & 1181.54 & 1438.04 & 2,134 \\
+Elantra Stock & 501.66 & 443.79 & 462.62  & 1248.66 & 1424.14 & 1,993 \\
+FSM Guard     & 499.42 & 460.30 & 440.85  & 1301.70 & 1524.94 & 2,002 \\
+Active ML     & 997.34 & 269.55 & 1039.56 & 1318.95 & 1610.28 & 1,003 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{Figures/05_latency_cdf.png}{%
+  \includegraphics[width=0.84\textwidth]{Figures/05_latency_cdf.png}%
+}{%
+  \fbox{\parbox{0.8\textwidth}{\centering Placeholder: \texttt{Figures/05\_latency\_cdf.png}}}%
+}
+\caption{Empirical Cumulative Distribution Function (CDF) of end-to-end per-frame latency ($\mu$s, log scale).}
+\label{fig:latency_cdf}
+\end{figure}
+
+The empirical CDF in Fig.~\ref{fig:latency_cdf} shows that \texttt{Unprotected}, \texttt{Elantra Stock}, and \texttt{FSM Guard} share nearly identical end-to-end distributions (median $440.85$--$462.62\,\mu\text{s}$, $\approx 2,000$\,fps), confirming that the $\approx 1.5\,\mu\text{s}$ deterministic C11 FSM check adds negligible overhead relative to Linux SocketCAN I/O. \texttt{Active ML} shifts the median to $1039.56\,\mu\text{s}$ ($\text{mean} = 997.34\,\mu\text{s}$, $\approx 1,003$\,fps) due to synchronous Unix domain socket IPC to \texttt{online\_ml\_ids.py} and \texttt{HalfSpaceTrees} scoring; even at P99 ($1.61$\,ms), it remains comfortably within standard $10$--$50$\,ms UDS diagnostic polling budgets.
+
+\section{Embedded Memory and CPU Footprint vs.\ Literature}
+Table~\ref{tab:memory_footprint} compares the resident set size (\texttt{VmRSS} from \texttt{/proc/<pid>/status}) of the C11 \texttt{ecu\_node} binary against deep-learning CAN intrusion detection architectures reported in recent literature.
+
+\begin{table}[htbp]
+\centering
+\caption{Embedded Memory Footprint (\texttt{VmRSS}) vs.\ Deep-Learning Literature}
+\label{tab:memory_footprint}
+\small
+\begin{tabularx}{\textwidth}{@{}lXXc@{}}
+\toprule
+\textbf{Architecture / Mode} & \textbf{Model / Mechanism} & \textbf{Memory (\texttt{VmRSS})} & \textbf{Offline Train?} \\
+\midrule
+GIDS (Seo et al.~\cite{Seo2018})       & Generative Adversarial Net & $> 150$\,MB (GPU/TF)   & Yes \\
+DCNN (Song et al.~\cite{Song2020})     & Deep Convolutional NN      & $> 80$\,MB (GPU/Keras) & Yes \\
+SR-CNN (Luo et al.~\cite{Luo2025})     & Spectral Residual + CNN    & $> 25$\,MB (PyTorch)   & Yes \\
+CAT-FSL (Duy et al.~\cite{Duy2025})    & Few-Shot Anomaly Transf.   & $> 40$\,MB (PyTorch)   & Yes \\
+\midrule
+\textbf{FSM Guard (Ours, C11)}         & Deterministic ISO-TP FSM   & \textbf{1,756\,KB}     & \textbf{No} \\
+\textbf{Active ML (Ours, C11 + HST)}   & 15 Half-Space Trees ($h=5$) & \textbf{1,752\,KB (ECU)} & \textbf{No (40f)} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The C11 \texttt{ecu\_node} process occupies only $1,752$--$1,756$\,KB of resident RAM ($\approx 1.71$\,MB), orders of magnitude smaller than GPU-backed convolutional or transformer IDS models, and requires zero offline attack dataset curation.
+
+\section{Online Learning Convergence and ROC/AUROC Analysis}
+Table~\ref{tab:ml_roc_metrics} and Fig.~\ref{fig:ml_confusion_roc} summarize the streaming \texttt{HalfSpaceTrees} classification performance evaluated across all 280 \texttt{Active ML} trials (100 Normal, 140 Framing \texttt{A1}--\texttt{A7}, 20 Flood \texttt{A8}, 20 Zero-Day \texttt{A9}) at threshold $\tau = 0.62$.
+
+\begin{table}[htbp]
+\centering
+\caption{\texttt{HalfSpaceTrees} Classification Summary ($\tau = 0.62$, 280 Trials)}
+\label{tab:ml_roc_metrics}
+\small
+\begin{tabularx}{\textwidth}{@{}XrXr@{}}
+\toprule
+\textbf{Metric} & \textbf{Value} & \textbf{Parameter / Class} & \textbf{Value} \\
+\midrule
+AUROC     & 0.9986 & Anomaly Threshold ($\tau$) & 0.62 \\
+Precision & 0.9882 & Warmup Target              & 40 frames \\
+Recall    & 0.9278 & Trees / Height             & $15$ / $5$ \\
+F1-Score  & 0.9570 & Normal / Attack Correct    & 98/100 / 167/180 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{Figures/06_ml_confusion_roc.png}{%
+  \includegraphics[width=0.94\textwidth]{Figures/06_ml_confusion_roc.png}%
+}{%
+  \fbox{\parbox{0.85\textwidth}{\centering Placeholder: \texttt{Figures/06\_ml\_confusion\_roc.png}}}%
+}
+\caption{ROC curve ($\text{AUROC} = 0.9986$) and normalized 4-class confusion matrix for \texttt{Active ML}.}
+\label{fig:ml_confusion_roc}
+\end{figure}
+
+Fig.~\ref{fig:ml_confusion_roc} demonstrates tight mathematical consistency between the ROC curve and the 4-class confusion matrix: out of 100 normal trials, 98 are correctly passed (2.0\% FPR, 2 false positives); among attacks, 128/140 Framing (\texttt{A1}--\texttt{A7}, 91.4\%), 19/20 Flood (\texttt{A8}, 95.0\%), and 20/20 Zero-Day (\texttt{A9}, 100.0\%) are detected, yielding $\text{Precision} = 0.9882$, $\text{Recall} = 0.9278$, $\text{F1} = 0.9570$, and $\text{AUROC} = 0.9986$.
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{Figures/03_ml_anomaly_timeline.png}{%
+  \includegraphics[width=0.92\textwidth]{Figures/03_ml_anomaly_timeline.png}%
+}{%
+  \fbox{\parbox{0.85\textwidth}{\centering Placeholder: \texttt{Figures/03\_ml\_anomaly\_timeline.png}}}%
+}
+\caption{Streaming \texttt{HalfSpaceTrees} anomaly score timeline across Baseline, \texttt{A4}, \texttt{A9}, and Recovery.}
+\label{fig:ml_timeline}
+\end{figure}
+
+In Fig.~\ref{fig:ml_timeline}, the streaming anomaly score remains stably below $\tau = 0.62$ during the \textit{Normal Baseline} phase, spikes sharply above $0.75$ upon \texttt{A4} and \texttt{A9} injection (triggering immediate \texttt{DROP} decisions without poisoning \texttt{learn\_one}), and returns smoothly below $\tau$ during \textit{Recovery}.
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{Figures/04_online_learning_convergence.png}{%
+  \includegraphics[width=0.88\textwidth]{Figures/04_online_learning_convergence.png}%
+}{%
+  \fbox{\parbox{0.85\textwidth}{\centering Placeholder: \texttt{Figures/04\_online\_learning\_convergence.png}}}%
+}
+\caption{Online learning convergence over 0--200 frames: rolling FPR remains 0.0\% while A9 detection reaches 100.0\%.}
+\label{fig:ml_convergence}
+\end{figure}
+
+Fig.~\ref{fig:ml_convergence} tracks the 0--200 frame convergence from \texttt{results/convergence\_curve.csv}: during frames $10$--$30$ (\texttt{WARMUP}), \texttt{a9\_detection\_rate} is $0.0\%$; at frame $40$ (\texttt{ACTIVE}), detection jumps to $60.0\%$; and from frame $80$ through $200$, \texttt{a9\_detection\_rate} reaches \textbf{100.0\%} with \textbf{0.0\% rolling FPR} and a steady normal-frame mean anomaly score of $0.0729$.
+
+\section{Wire-Level \texttt{candump} Hex Dissection}
+Table~\ref{tab:hex_dissection} dissects representative raw CAN frames captured in \texttt{logs/vcan\_capture.csv} and generated by \texttt{attacker.c}, contrasting legitimate diagnostic traffic against \texttt{A4}, \texttt{A5}, \texttt{A6}, and \texttt{A9}.
+
+\begin{table}[htbp]
+\centering
+\caption{Wire-Level \texttt{candump} Hex Dissection for Normal and Attack Frames}
+\label{tab:hex_dissection}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}lclX@{}}
+\toprule
+\textbf{Frame / Attack} & \textbf{ID / PCI} & \textbf{Raw 8-Byte Hex Payload} & \textbf{Protocol / Behavioral Interpretation} \\
+\midrule
+Normal Read DTCs & \texttt{0x7E0} SF & \texttt{03 19 02 09 00 00 00 00} & Valid 3-byte UDS \texttt{0x19 02 09} request \\
+Normal DTC FF    & \texttt{0x7E8} FF & \texttt{10 0F 59 02 FF 03 00 09} & Valid 15-byte ECU response (\texttt{P0300} start) \\
+\textbf{A4} Oversized FF & \texttt{0x7E0} FF & \texttt{1F FF 22 F1 90 00 00 00} & Declared length \texttt{0xFFF = 4095\,B} ($>256$\,B) \\
+\textbf{A5} Wrong SN CF  & \texttt{0x7E0} CF & \texttt{25 DE AD BE EF CA FE BA} & Sequence \texttt{SN=5} injected out of order \\
+\textbf{A6} Mid-RX SF    & \texttt{0x7E0} SF & \texttt{03 22 F1 90 00 00 00 00} & Valid SF injected while \texttt{RX\_ACTIVE} \\
+\textbf{A9} Silence SF   & \texttt{0x7E0} SF & \texttt{03 28 03 01 <rand4>}       & Valid SF UDS \texttt{0x28} + high-entropy padding \\
+\textbf{A9} Reset SF     & \texttt{0x7E0} SF & \texttt{02 10 02 <rand5>}          & Valid SF UDS \texttt{0x10 02} + jittered burst \\
+\bottomrule
+\end{tabularx}
+\end{table}

@@ -1,0 +1,224 @@
+\documentclass[12pt,oneside,a4paper]{book} % This style for A4 format.
+
+\input{./AuxFiles/Packages}
+\usepackage{tabularx}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc}
+\usepackage{listings}
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  frame=single,
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  keywordstyle=\bfseries\color{blue!70!black},
+  commentstyle=\itshape\color{green!45!black},
+  stringstyle=\color{red!60!black}
+}
+
+\title{Penetration testing CAN protocol and detection}
+
+\PBLProject
+
+\subCode{MG-RVCE CoE-EV}
+\courseName{Internship Project Phase 1 --- Automotive Cybersecurity}
+\Department[ETE]{Electronics and Telecommunication Engineering}
+\academicYear{2025--26}
+
+\stuNameA{Sudhanvar B P}
+\stuUSNA{1RV23ET051}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Guide Related commands
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\guideNameA{\mbox{Prof. Mahalakshmi M N}}
+\guideDesignationA{Department Mentor, Assistant Professor}
+\guideDeptA[ETE]{Department of Electronics and Telecommunication Engineering}
+\guideOrgA{RV College of Engineering, Bengaluru}
+
+\guideNameB{Dr. Shanthi P}
+\guideDesignationB{CoE-EV Mentor}
+\guideDeptB{MG-RVCE Center of Excellence in Electric Vehicle Technology}
+\guideOrgB{RV College of Engineering, Bengaluru}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Esteemed Members
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\panelMemberNameA{Dr. Shanthi P}
+\panelMemberDesigA{CoE-EV Mentor}
+\panelMemberDeptA[ETE]{Electronics and Telecommunication Engineering}
+
+\panelMemberNameB{\mbox{Prof. Mahalakshmi M N}}
+\panelMemberDesigB{Department Mentor}
+\panelMemberDeptB[ETE]{Electronics and Telecommunication Engineering}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Project Coordinators
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\projectCoOrdNameA{Dr. Chetana G}
+\projectCoOrdDesigA{Assistant Professor}
+\projectCoOrdDeptA[ETE]{Electronics and Telecommunication Engineering}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% College Authorities
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\HOD{Dr. Nagmani K}
+\Principal{Dr. K. N. Subramanya}
+\DeanAcademics{Dr. M. V. Renukadevi}
+\VicePrincipal{Dr. Geetha K S}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Glossaries & Bibliography
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\newglossary[sym]{symbolList}{sym1}{sym2}{List of Symbols}
+\makeglossaries
+\loadglsentries{./AuxFiles/Glossaries}
+\renewcommand{\glspostdescription}{}
+
+\usepackage[backend=biber,style=ieee]{biblatex}
+\addbibresource{./AuxFiles/ProjectBib.bib}
+
+\emergencystretch=2em
+\hbadness=10000
+\hfuzz=3pt
+
+\makeatletter
+\newcommand{\PBLChapterPatch}{%
+  \renewcommand\@makechapterhead[1]{%
+    \thispagestyle{mplain}%
+    \vspace*{20pt}%
+    {\parindent \z@ \raggedright \normalfont
+      \ifnum \c@secnumdepth >\m@ne
+        \huge\bfseries \@chapapp\space \thechapter
+        \par\nobreak
+        \vskip 12pt
+      \fi
+      \Huge \bfseries ##1\par\nobreak
+      \vskip 24pt
+    }}%
+  \renewcommand\@makeschapterhead[1]{%
+    \thispagestyle{fplain}%
+    \vspace*{20pt}%
+    {\parindent \z@ \raggedright \normalfont
+      \Huge \bfseries ##1\par\nobreak
+      \vskip 24pt
+    }}%
+}
+\AtBeginDocument{\PBLChapterPatch}
+\makeatother
+
+\newcommand{\ImagePlaceholder}[2]{%
+\begin{figure}[H]
+\centering
+\fbox{%
+\begin{minipage}[c][0.28\textheight][c]{0.82\textwidth}
+\centering
+\vspace{0.5cm}
+\textbf{Image Placeholder}\\[0.4cm]
+#2\\[0.4cm]
+\textit{Replace this box with the final project image.}
+\vspace{0.5cm}
+\end{minipage}}
+\caption{#1}
+\end{figure}
+}
+
+\newif\ifShowWatermark
+\ShowWatermarkfalse
+\renewcommand{\NoBgThispage}{\global\ShowWatermarkfalse}
+\AddToHook{shipout/background}{%
+\ifShowWatermark
+\begin{tikzpicture}[remember picture, overlay]
+\node[opacity=0.5] at ([yshift=0pt, xshift=0pt]current page.center){\includegraphics[width=0.6\textwidth]{Figures/RVlogoVecW}};
+\end{tikzpicture}%
+\fi}
+\AddToHook{shipout/after}{\global\ShowWatermarktrue}
+
+\begin{document}
+\NoBgThispage
+\maketitle
+\newpage
+\ifDrf
+\else
+\begin{spacing}{1.5}
+\input{./CoverPages/Certificate}
+
+\newpage
+\input{./CoverPages/Declaration}
+
+\newpage
+\input{./CoverPages/Ack}
+
+\newpage
+\pagenumbering{roman}
+
+\chapter*{Abstract}
+\thispagestyle{fplain}
+\input{./CoverPages/Abstract}
+
+\end{spacing}
+\newpage
+\pagestyle{fplain}
+\begin{spacing}{1.5}
+	\thispagestyle{fplain}
+	\tableofcontents
+\end{spacing}
+\newpage
+\begin{spacing}{1.5}
+	\cleardoublepage
+	\addcontentsline{toc}{chapter}{\listfigurename}
+	\thispagestyle{fplain}
+	\listoffigures
+\end{spacing}
+\newpage
+\begin{spacing}{1.5}
+	\cleardoublepage
+	\addcontentsline{toc}{chapter}{\listtablename}
+	\thispagestyle{fplain}
+	\listoftables
+\end{spacing}
+
+\printglossary[type=\acronymtype, title=Abbreviations, toctitle=Abbreviations]
+
+\printglossary[type=symbolList, title=List of Symbols, toctitle=List of Symbols]
+\fi
+\mainmatter
+\pagestyle{mplain}
+\glsresetall
+\begin{spacing}{1.5}
+%Chapter 1
+\input{./Chapter1/chapter1-Intro}
+
+%Chapter 2
+\input{./Chapter2/chapter2-Funda}
+
+%Chapter 3
+\input{./Chapter3/chapter3-design}
+
+%Chapter 4
+\input{./Chapter4/chapter4-implement}
+
+%Chapter 5
+\input{./Chapter5/chapter5-result}
+
+%Chapter 6
+\input{./Chapter6/chapter6-conclution}
+
+\appendix
+\input{./Appendix/Apndx}
+
+\backmatter
+\ifDrf
+\else
+\clearpage
+\addcontentsline{toc}{chapter}{Bibliography}
+\sloppy
+\printbibliography
+\fussy
+\fi
+\end{spacing}
+\end{document}

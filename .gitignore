@@ -1,0 +1,38 @@
+# Build & Compiled C Binaries
+build/
+isotp_ecu_lab/build/
+isotp_ecu_lab/ecu_node
+isotp_ecu_lab/diag_scanner
+isotp_ecu_lab/attacker
+
+# Runtime Logs & Sockets
+logs/
+isotp_ecu_lab/logs/
+*.sock
+
+# Python Environments & Caches
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# LaTeX Intermediate Files
+*.aux
+*.bbl
+*.blg
+*.toc
+*.lof
+*.lot
+*.fls
+*.fdb_latexmk
+*.bcf
+*.run.xml
+*.out
+*.log
+*.synctex.gz
+
+# Keep Source, Reports, & Empirical Artifacts
+!*.tex
+!Penetration_Testing_CAN_Protocol_and_Detection.pdf
+!isotp_ecu_lab/results/summary_tables.json
+!isotp_ecu_lab/results/figures/*.png

@@ -1,0 +1,528 @@
+\chapter{Tasks Performed}
+\label{chap:tasks}
+
+\section{Summary of the Tasks Performed}
+Over the sixteen-week internship at the MG-RVCE Center of Excellence in Electric Vehicle Technology, work progressed chronologically from foundational electric vehicle hardware inspection and embedded STM32 peripheral drivers (Weeks~1--4), through Linux SocketCAN ISO-TP implementation and intrusion testing (Weeks~5--10), to the design, full-stack realization, and empirical benchmarking of the four-mode hybrid ISO~15765-2 intrusion detection system (Weeks~11--16).
+
+\subsection{Week 1 (10/08--15/08): CoE-EV Onboarding, Underbody Inspection \& Thermal Management}
+Week~1 introduced the MG-RVCE CoE-EV laboratory facilities, safety protocols, and vehicle subsystems. Practical sessions covered major mechanical assemblies (engine/drivetrain, gearbox ratios, chassis structure, and steering linkage), a full underbody lift inspection examining packaging, weight distribution, and suspension geometry, and automotive cooling/thermal management systems (radiator, coolant pump, thermostat, and EV battery/power-electronics thermal loops). Fig.~\ref{fig:week1_coe} documents the Week~1 CoE-EV hardware orientation and underbody inspection.
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{Figures/pptx/slide_03_img_01.png}{\setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.6pt}\fbox{\includegraphics[width=0.31\textwidth]{Figures/pptx/slide_03_img_01.png}}}{}
+\hfill
+\IfFileExists{Figures/pptx/slide_03_img_02.png}{\setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.6pt}\fbox{\includegraphics[width=0.31\textwidth]{Figures/pptx/slide_03_img_02.png}}}{}
+\hfill
+\IfFileExists{Figures/pptx/slide_03_img_03.png}{\setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.6pt}\fbox{\includegraphics[width=0.31\textwidth]{Figures/pptx/slide_03_img_03.png}}}{}
+\caption{Week~1 CoE-EV facility orientation, mechanical assembly study, and underbody vehicle lift inspection.}
+\label{fig:week1_coe}
+\end{figure}
+
+\subsection{Week 2 (17/08--22/08): Embedded STM32 Peripheral Driver Development}
+During Week~2, we completed a 29-hour embedded systems training module focused on bare-metal peripheral driver development on STM32 microcontrollers, implementing register-level Serial Peripheral Interface (SPI), Inter-Integrated Circuit ($\text{I}^2\text{C}$), and Universal Asynchronous Receiver-Transmitter (UART) communication drivers (Fig.~\ref{fig:week2_stm32}). This established the low-level hardware timing and interrupt-handling foundation needed for automotive ECU firmware analysis.
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{Figures/pptx/slide_08_img_01.png}{\setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.6pt}\fbox{\includegraphics[width=0.68\textwidth]{Figures/pptx/slide_08_img_01.png}}}{}
+\caption{Week~2 STM32 embedded driver development setup covering SPI, $\text{I}^2\text{C}$, and UART serial buses.}
+\label{fig:week2_stm32}
+\end{figure}
+
+\subsection{Week 3 (24/08--29/08): MG ZS EV Sensors, ADAS, Charging \& Fuse Architecture}
+Week~3 focused on the MG ZS EV electronic sensor suite (wheel speed, temperature, battery voltage/current sensing), Advanced Driver Assistance Systems (ADAS: radar, ultrasonic, and camera-based AEB/LKA/ACC), EV coolant fluid replacement, AC/DC charging connector standards (OBC-mediated AC vs.\ off-board DC fast charging), and internal fuse/relay distribution panels (Fig.~\ref{fig:week3_sensors}).
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{Figures/pptx/slide_09_img_01.png}{\setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.6pt}\fbox{\includegraphics[width=0.47\textwidth]{Figures/pptx/slide_09_img_01.png}}}{}
+\hfill
+\IfFileExists{Figures/pptx/slide_09_img_02.png}{\setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.6pt}\fbox{\includegraphics[width=0.47\textwidth]{Figures/pptx/slide_09_img_02.png}}}{}
+\caption{Week~3 MG ZS EV sensor diagnostics, charging adapter analysis, and internal fuse/relay box inspection.}
+\label{fig:week3_sensors}
+\end{figure}
+
+\subsection{Week 4 (31/08--05/09): MG ZS EV HV Subsystems (OBC, EDU, PDU, PEB, BMS)}
+Week~4 examined EV total-cost-of-ownership economics alongside the high-voltage architecture of the MG ZS EV: underbody battery pack placement, cell balancing in the Battery Management System (BMS), AC-to-DC conversion in the Onboard Charger (OBC), traction motor/transmission integration in the Electric Drive Unit (EDU), high-voltage routing in the Power Distribution Unit (PDU), and inverter control in the Power Electronics Block (PEB) (Fig.~\ref{fig:week4_hv}). Understanding how these ECUs exchange diagnostic telemetry over CAN motivated our focus on diagnostic bus security.
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{Figures/pptx/slide_13_img_01.png}{\setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.6pt}\fbox{\includegraphics[width=0.47\textwidth]{Figures/pptx/slide_13_img_01.png}}}{}
+\hfill
+\IfFileExists{Figures/pptx/slide_13_img_02.png}{\setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.6pt}\fbox{\includegraphics[width=0.47\textwidth]{Figures/pptx/slide_13_img_02.png}}}{}\\[6pt]
+\IfFileExists{Figures/pptx/slide_13_img_03.png}{\setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.6pt}\fbox{\includegraphics[width=0.47\textwidth]{Figures/pptx/slide_13_img_03.png}}}{}
+\hfill
+\IfFileExists{Figures/pptx/slide_13_img_04.png}{\setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.6pt}\fbox{\includegraphics[width=0.47\textwidth]{Figures/pptx/slide_13_img_04.png}}}{}
+\caption{Week~4 MG ZS EV high-voltage subsystem study: BMS, OBC, EDU, PDU, and PEB hardware modules.}
+\label{fig:week4_hv}
+\end{figure}
+
+\subsection{Week 5 (07/09--12/09): Linux SocketCAN Setup \& Raw CAN Transmission in C}
+In Week~5, we configured Ubuntu Linux with the \texttt{vcan} kernel module and brought up the virtual CAN interface \texttt{vcan0}. Using C11 \texttt{PF\_CAN} raw sockets (\texttt{SOCK\_RAW}, \texttt{CAN\_RAW}), we implemented raw \texttt{struct can\_frame} transmission and reception, formulated the end-to-end project workflow, and began reviewing automotive CAN cybersecurity literature (Fig.~\ref{fig:week5_isotp}).
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{Figures/pptx/slide_17_img_01.png}{\setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.6pt}\fbox{\includegraphics[width=0.78\textwidth]{Figures/pptx/slide_17_img_01.png}}}{}
+\caption{Week~5--6 ISO~15765-2 (ISO-TP) segmentation, Flow Control, and multi-frame protocol timing diagram.}
+\label{fig:week5_isotp}
+\end{figure}
+
+\subsection{Week 6 (14/09--19/09): ISO-TP (ISO 15765-2) Protocol Study \& C Implementation}
+Week~6 extended the raw SocketCAN programs to implement ISO~15765-2 segmentation and Flow Control across all four Protocol Control Information (PCI) frame types: Single Frame (\texttt{SF}), First Frame (\texttt{FF}), Consecutive Frame (\texttt{CF}), and Flow Control (\texttt{FC}), as illustrated in the methodology workflow (Fig.~\ref{fig:week6_method}).
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{Figures/pptx/slide_23_img_01.png}{\setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.6pt}\fbox{\includegraphics[width=0.68\textwidth]{Figures/pptx/slide_23_img_01.png}}}{}
+\caption{Week~6 ISO-TP SocketCAN segmentation and receiver validation workflow.}
+\label{fig:week6_method}
+\end{figure}
+
+\subsection{Week 7 (21/09--26/09): Receiver-Side ISO-TP Packet Extraction \& Reassembly}
+Week~7 focused on the receiver-side C11 state machine over \texttt{vcan0}, parsing incoming PCI nibbles, decoding declared 12-bit \texttt{FF} lengths, issuing \texttt{FC(CTS)} frames, and reassembling segmented \texttt{CF} payloads into complete diagnostic Protocol Data Units (PDUs) (Fig.~\ref{fig:week7_rx}).
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{Figures/pptx/slide_24_img_01.png}{\setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.6pt}\fbox{\includegraphics[width=0.76\textwidth]{Figures/pptx/slide_24_img_01.png}}}{}
+\caption{Week~7 receiver-side ISO-TP packet extraction and multi-frame reassembly verification.}
+\label{fig:week7_rx}
+\end{figure}
+
+\subsection{Week 8 (28/09--03/10): Sequential \& Continuous Intrusion Testing on \texttt{vcan0}}
+During Week~8, we built initial C intrusion-testing harnesses on \texttt{vcan0} to evaluate receiver behavior under both \emph{sequential} false-packet injection (targeted malformed frames mid-transfer) and \emph{continuous} high-rate injection, observing buffer stalls and diagnostic timeouts (Fig.~\ref{fig:week8_sim}).
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{Figures/pptx/slide_27_img_01.png}{\setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.6pt}\fbox{\includegraphics[width=0.47\textwidth]{Figures/pptx/slide_27_img_01.png}}}{}
+\hfill
+\IfFileExists{Figures/pptx/slide_27_img_02.png}{\setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.6pt}\fbox{\includegraphics[width=0.47\textwidth]{Figures/pptx/slide_27_img_02.png}}}{}
+\caption{Week~8 sequential and continuous false-packet intrusion tests on \texttt{vcan0}.}
+\label{fig:week8_sim}
+\end{figure}
+
+\subsection{Weeks 9--10 (12/10--24/10): Dataset Collection \& Attack Surface Modeling (\texttt{A1}--\texttt{A9})}
+Weeks~9--10 consolidated Phase~1 documentation, benchmarked public CAN intrusion datasets (OCSLab HCRL), and formalized the nine-attack threat model in \texttt{attacker.c}:
+\begin{itemize}
+    \item \textbf{Flow Control \& Buffer Hijack (\texttt{A1}--\texttt{A3}, \texttt{A7}):} Unsolicited \texttt{FC(CTS)} (\texttt{A1}), \texttt{FC(WAIT)} flooding (\texttt{A2}), spoofed \texttt{FC(OVFLW)} aborts (\texttt{A3}), and reserved Flow Status \texttt{FS=0x3} (\texttt{A7})~\cite{Baek2026}.
+    \item \textbf{ISO-TP Framing Exploits (\texttt{A4}--\texttt{A6}):} Oversized 4,095-byte First Frame (\texttt{1F FF ...}, \texttt{A4}), forged Consecutive Frame sequence number \texttt{SN=5} (\texttt{25 DE AD ...}, \texttt{A5}), and mid-transfer Single Frame overwrite (\texttt{A6})~\cite{Baek2026}.
+    \item \textbf{High-Priority Bus Flood (\texttt{A8}):} High-rate injection on \texttt{0x050} exceeding $25$ frames per $50$\,ms window.
+    \item \textbf{Behavioral Zero-Day (\texttt{A9}):} Syntactically valid ISO-TP Single Frames carrying UDS \texttt{0x28 0x03 0x01} (\textit{DisableRxAndTx}) and \texttt{0x10 0x02} (\textit{ProgrammingSession}) with high-entropy padding at $15$--$45$\,ms burst jitter, bypassing syntactic FSM guards.
+\end{itemize}
+
+\subsection{Weeks 11--12: System Architecture \& 4-Mode \texttt{vcan0} Digital Twin}
+To evaluate ISO~15765-2 vulnerabilities and defense mechanisms safely without risking physical vehicle hardware, we designed a Linux SocketCAN (\texttt{PF\_CAN}, \texttt{vcan0}) digital twin comprising three concurrent nodes, an out-of-band streaming Machine Learning (ML) daemon, and a real-time web observability server. The complete 4-mode architecture is depicted in Fig.~\ref{fig:arch_twin}.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.96\textwidth}{!}{%
+\begin{tikzpicture}[
+    >=Stealth,
+    node distance=1.2cm and 1.5cm,
+    box/.style={draw=#1!70!black, fill=#1!8, rounded corners=3pt, thick, align=center, minimum height=1.1cm, minimum width=2.9cm, font=\small},
+    bus/.style={draw=darkgray, fill=gray!12, rounded corners=2pt, thick, align=center, minimum height=0.75cm, minimum width=11.6cm, font=\small\bfseries},
+    daemon/.style={draw=teal!75!black, fill=teal!8, rounded corners=3pt, thick, align=center, minimum height=1.2cm, minimum width=3.5cm, font=\small},
+    lbl/.style={font=\scriptsize, fill=white, inner sep=1.5pt, align=center}
+]
+    \node[box=blue] (scanner) {\textbf{Diagnostic Scanner}\\\texttt{diag\_scanner} (\texttt{0x7E0})\\800\,ms UDS Poller};
+    \node[box=red, right=1.35cm of scanner] (attacker) {\textbf{Adversarial Injector}\\\texttt{attacker} (\texttt{A1}--\texttt{A9})\\ISO-TP / Zero-Day};
+    \node[box=orange, right=1.35cm of attacker] (ecu) {\textbf{Elantra ECU Twin}\\\texttt{ecu\_node} (\texttt{0x7E8})\\4-Mode Defense Engine};
+
+    \node[bus=black, below=1.05cm of attacker] (vcan) {Linux SocketCAN Virtual Bus (\texttt{vcan0} --- \texttt{PF\_CAN} / \texttt{SOCK\_RAW})};
+
+    \draw[<->, thick, blue!70!black] (scanner.south) -- node[lbl, left=3pt] {\texttt{0x7E0 / 0x7E8}} (scanner.south |- vcan.north);
+    \draw[->, thick, red!75!black] (attacker.south) -- node[lbl, right=3pt] {Injected Frames} (attacker.south |- vcan.north);
+    \draw[<->, thick, orange!80!black] (ecu.south) -- node[lbl, right=3pt] {4-Mode RX/TX} (ecu.south |- vcan.north);
+
+    \node[daemon=violet, below=2.0cm of scanner] (dash) {\textbf{OEM Web Dashboard}\\\texttt{dashboard\_server.py}\\FastAPI + SSE (\texttt{:8080})};
+    \node[daemon=teal, below=2.0cm of ecu] (ml) {\textbf{Active ML Daemon}\\\texttt{online\_ml\_ids.py}\\River \texttt{HalfSpaceTrees}};
+
+    \draw[<->, thick, teal!80!black] (ecu.south east) -- ++(0.35,-0.55) |- node[lbl, pos=0.35, right=2pt] {Unix Socket\\\texttt{/tmp/isotp\_ml.sock}\\(6 features $\leftrightarrow$ verdict)} (ml.east);
+    \draw[->, thick, dashed, violet!75!black] (ecu.south west) -- ++(0,-0.85) -| node[lbl, pos=0.25, above=2pt] {UDP \texttt{9999} Telemetry} (dash.north east);
+    \draw[->, thick, dashed, teal!75!black] (ml.west) -- node[lbl, above=2pt] {UDP \texttt{9999} \texttt{ml\_metrics}} (dash.east);
+    \draw[->, thick, densely dotted, purple!80!black] (dash.north) -- node[lbl, pos=0.45, left=3pt] {UDP \texttt{9998}:\\\texttt{SET\_MODE:<mode>}} (dash.north |- vcan.south) -- ++(0,-0.35) -| ([xshift=-0.55cm]ecu.south);
+\end{tikzpicture}%
+}
+\caption{End-to-end 3-node \texttt{vcan0} digital twin architecture, out-of-band Unix socket ML IPC, and UDP control/telemetry planes.}
+\label{fig:arch_twin}
+\end{figure}
+
+The ECU digital twin (\texttt{ecu\_node}) operates in four selectable security modes synchronized in real time over UDP port \texttt{9998}: (1)~\texttt{unprotected} (blind acceptance of \texttt{A1}--\texttt{A9}), (2)~\texttt{elantra} (replicates the 2021 Hyundai Elantra CN7 stock stack blocking \texttt{A1}--\texttt{A3}, \texttt{A7}, \texttt{A8} while failing on \texttt{A4}--\texttt{A6}, \texttt{A9}), (3)~\texttt{fsm} (deterministic ISO~15765-2 FSM blocking \texttt{A1}--\texttt{A8} in $\approx 1.5\,\mu\text{s}$), and (4)~\texttt{ml} (enforces \texttt{HalfSpaceTrees} drops when $s(\mathbf{x}) \ge 0.62$). Every incoming frame queries \texttt{/tmp/isotp\_ml.sock} across all four modes so the online model learns continuously from startup.
+
+\subsection{Week 13: Deterministic ISO 15765-2 Finite State Machine (\texttt{FSM Guard})}
+In \texttt{fsm} mode, \texttt{ecu\_node} maintains coupled \texttt{RX} and \texttt{TX} state machines governed by ISO~15765-2:2024 invariants (Fig.~\ref{fig:fsm_guard}):
+\begin{itemize}
+    \item \textbf{Buffer Bound (\texttt{A4}):} First Frames require $8 \le L_{\text{ff}} \le \texttt{MAX\_VALID\_PDU\_LEN} = 256$\,bytes.
+    \item \textbf{SN Continuity Without Session Abort (\texttt{A5}):} Out-of-order Consecutive Frames ($\text{SN} \neq \text{SN}_{\text{exp}}$) are dropped \emph{without} clearing the active RX buffer.
+    \item \textbf{RX Session Locking (\texttt{A6}):} While $s_{\text{rx}} = \texttt{RX\_ACTIVE}$, incoming \texttt{SF}/\texttt{FF} frames are rejected (\texttt{BLOCKED\_BY\_FSM\_A6\_RX\_LOCKED}).
+    \item \textbf{Flow Control \& $\text{ST}_{\min}$ Clamping (\texttt{A1}--\texttt{A3}, \texttt{A7}):} \texttt{FC} frames are valid only in \texttt{TX\_WAIT\_FC}, \texttt{FC(WAIT)} is bounded by $\texttt{MAX\_WFT\_WAIT} = 3$, and $\text{ST}_{\min}$ is clamped to $20\,\text{ms}$.
+    \item \textbf{Congestion Resilience (\texttt{A8}):} $>25$ frames in $50\,\text{ms}$ extend $N_{\text{Bs}}/N_{\text{Cr}}$ timeouts by $500\,\text{ms}$ (base $1000\,\text{ms}$).
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.96\textwidth}{!}{%
+\begin{tikzpicture}[
+    >=Stealth,
+    node distance=1.8cm and 2.8cm,
+    state/.style={draw=blue!75!black, fill=blue!7, ellipse, thick, minimum width=2.5cm, minimum height=1.0cm, align=center, font=\small\bfseries},
+    block/.style={draw=red!75!black, fill=red!8, rounded corners=2pt, thick, align=center, font=\scriptsize, inner sep=5pt},
+    edge/.style={font=\scriptsize, align=center}
+]
+    \node[state] (rx_idle) {\texttt{RX\_IDLE}};
+    \node[state, right=3.6cm of rx_idle] (rx_active) {\texttt{RX\_ACTIVE}};
+    \node[block, below=1.25cm of rx_active] (rx_drop) {Drop Frame (\texttt{BLOCKED})\\Preserve Active RX Buffer};
+
+    \draw[->, thick] (rx_idle) -- node[edge, above] {Valid \texttt{FF}, $\text{len} \le 256$\\Send \texttt{FC(CTS)}} (rx_active);
+    \draw[->, thick] (rx_active) to[bend left=24] node[edge, below] {Final \texttt{CF} ($\text{rx\_len} = \text{total\_len}$)\\or $N_{\text{Cr}} > 1000\,\text{ms}$ timeout} (rx_idle);
+    \draw[->, thick, loop above] (rx_active) to node[edge, above] {Valid \texttt{CF} with $\text{SN} = \text{expected\_sn}$\\$\text{expected\_sn} \leftarrow (\text{SN}+1) \bmod 16$} (rx_active);
+    \draw[->, thick, red!75!black, dashed] (rx_active) -- node[edge, right=3pt] {Spoofed \texttt{CF} ($\text{SN} \neq \text{expected\_sn}$): \texttt{A5}\\Unsolicited \texttt{SF}/\texttt{FF} while locked: \texttt{A6}} (rx_drop);
+    \draw[->, thick, red!75!black, dashed] (rx_idle) |- node[edge, near start, left=2pt] {$\text{len} > 256$: \texttt{A4}} (rx_drop);
+
+    \node[state, below=4.5cm of rx_idle] (tx_idle) {\texttt{TX\_IDLE}};
+    \node[state, right=2.9cm of tx_idle] (tx_wait) {\texttt{TX\_WAIT\_FC}};
+    \node[state, right=2.9cm of tx_wait] (tx_send) {\texttt{TX\_SENDING\_CF}};
+
+    \draw[->, thick] (tx_idle) -- node[edge, above] {Multi-frame UDS\\Send \texttt{FF}} (tx_wait);
+    \draw[->, thick] (tx_wait) -- node[edge, above] {Valid \texttt{FC(CTS)}\\Clamp $\text{ST}_{\min} \le 20\,\text{ms}$} (tx_send);
+    \draw[->, thick] (tx_send) to[bend left=22] node[edge, below=2pt] {All \texttt{CF}s transmitted} (tx_idle);
+    \draw[->, thick, loop above] (tx_wait) to node[edge, above=2pt] {\texttt{FC(WAIT)}, $\text{wft} \le 3$\\(\texttt{WFTmax} guard)} (tx_wait);
+    \draw[->, thick, red!75!black, dashed] (tx_idle) to[loop left] node[edge, left=2pt] {Unsolicited \texttt{FC}\\(\texttt{A1}--\texttt{A3}, \texttt{A7}): Drop} (tx_idle);
+\end{tikzpicture}%
+}
+\caption{Deterministic ISO~15765-2 \texttt{RX} and \texttt{TX} Finite State Machines implemented in \texttt{FSM Guard} mode.}
+\label{fig:fsm_guard}
+\end{figure}
+
+\subsection{Week 14: Streaming Behavioral Online ML Pipeline (\texttt{Active ML} via River)}
+Because \texttt{A9} satisfies every syntactic rule of \texttt{FSM Guard}, \texttt{ecu\_node} extracts six continuous behavioral features $\mathbf{x}_t \in \mathbb{R}^6$ per frame:
+\begin{align}
+x_{1} &= \Delta t_{\text{bus}} \quad (\text{bus inter-arrival time in }\mu\text{s}), \\
+x_{2} &= \frac{\Delta t_{\text{bus}}}{\bar{\Delta t}_{\text{id}, 20}}, \quad \text{where } \bar{\Delta t}_{\text{id}, 20} = \frac{1}{\min(m, 20)} \sum_{j=1}^{\min(m,20)} \Delta t_{\text{bus}}^{(j)}, \\
+x_{3} &= \left|\{k : t_n - t_k \le 50\,\text{ms}\}\right| \quad (\texttt{bus\_density\_50ms}), \\
+x_{4} &= H(\mathbf{b}) = -\sum_{v \in \text{uniq}(\mathbf{b})} p(v)\log_2 p(v) \quad (\texttt{payload\_entropy} \in [0, 3]\,\text{bits}), \\
+x_{5} &= \frac{1}{8 \times 255}\sum_{i=0}^{7} \left| b_i^{(t)} - b_i^{(t-1)} \right|_{\text{same ID}} \quad (\texttt{byte\_delta\_norm} \in [0, 1]), \\
+x_{6} &= \frac{1}{W - 1}\sum_{j=1}^{W-1} \mathbb{I}\!\left(\text{ID}_{n-j} \neq \text{ID}_{n-j-1}\right), \quad W = \min(n, 10) \quad (\texttt{id\_switch\_rate}).
+\end{align}
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.96\textwidth}{!}{%
+\begin{tikzpicture}[
+    >=Stealth,
+    node distance=0.8cm and 0.9cm,
+    stage/.style={draw=teal!75!black, fill=teal!7, rounded corners=3pt, thick, align=center, minimum height=1.15cm, minimum width=2.35cm, font=\small},
+    dec/.style={draw=orange!80!black, fill=yellow!12, diamond, aspect=2.0, thick, align=center, font=\scriptsize\bfseries, inner sep=2pt},
+    out/.style={draw=#1!75!black, fill=#1!10, rounded corners=3pt, thick, align=center, minimum height=0.9cm, minimum width=2.45cm, font=\scriptsize\bfseries}
+]
+    \node[stage] (feat) {\textbf{6 Behavioral Features}\\$\mathbf{x}_t \in \mathbb{R}^6$\\(\texttt{ecu\_node.c})};
+    \node[stage, right=of feat] (scale) {\textbf{Online Scaling}\\\texttt{MinMaxScaler}\\$z_k \in [0.4, 0.6]$};
+    \node[stage, right=of scale] (hst) {\textbf{Half-Space Trees}\\$T=15, h=5, w=40$\\Score $s(\mathbf{x}_t) \in [0,1]$};
+    \node[dec, right=of hst] (gate) {$n < 40$ or\\$s(\mathbf{x}_t) < 0.62$?};
+
+    \node[out=green, above right=0.65cm and 0.85cm of gate] (pass) {\texttt{PASS} Verdict\\Update Model (\texttt{learn\_one})};
+    \node[out=red, below right=0.65cm and 0.85cm of gate] (drop) {\texttt{DROP} Verdict\\No Update (No Poison)};
+
+    \draw[->, thick] (feat) -- (scale);
+    \draw[->, thick] (scale) -- (hst);
+    \draw[->, thick] (hst) -- (gate);
+    \draw[->, thick, green!60!black] (gate.north) |- node[pos=0.72, above, font=\scriptsize] {Yes} (pass.west);
+    \draw[->, thick, red!75!black] (gate.south) |- node[pos=0.72, below, font=\scriptsize] {No ($s \ge 0.62$)} (drop.west);
+    \draw[->, thick, dashed, teal!75!black] (pass.north) -- ++(0,0.45) -| node[pos=0.25, above, font=\scriptsize] {Online Adaptation} (scale.north);
+\end{tikzpicture}%
+}
+\caption{Streaming \texttt{MinMaxScaler} + \texttt{HalfSpaceTrees} anomaly detection pipeline with poison-resistant online learning.}
+\label{fig:ml_pipeline}
+\end{figure}
+
+As shown in Fig.~\ref{fig:ml_pipeline}, \texttt{online\_ml\_ids.py} maps scaled coordinates $\tilde{x}_k = \frac{x_k - \min_k}{\max_k - \min_k}$ into $[0.4, 0.6]$:
+\begin{equation}
+z_k = \begin{cases}
+0.5 & \text{if } \max_k = \min_k \text{ and } x_k = \min_k, \\
+\mathbb{I}(x_k > \min_k) & \text{if } \max_k = \min_k \text{ and } x_k \neq \min_k, \\
+\operatorname{clip}\!\left(0.4 + 0.2\,\tilde{x}_k,\; 0,\; 1\right) & \text{if } \max_k > \min_k.
+\end{cases}
+\end{equation}
+After $N_w = 40$ live warmup frames, \texttt{HalfSpaceTrees} ($T=15$, $h=5$, $w=40$) flags $s(\mathbf{x}_t) \ge 0.62$ as \texttt{DROP} without calling \texttt{learn\_one}, preventing model poisoning. Table~\ref{tab:design_params} lists all system hyperparameters.
+
+\begin{table}[htbp]
+\centering
+\caption{ISO-TP FSM Guard and Active ML System Configuration}
+\label{tab:design_params}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{l X c}
+\toprule
+\textbf{Subsystem} & \textbf{Parameter} & \textbf{Configured Value} \\
+\midrule
+\multirow{4}{*}{SocketCAN Bus} & Virtual Interface & \texttt{vcan0} (\texttt{PF\_CAN}, \texttt{SOCK\_RAW}) \\
+& Diagnostic Request / Response IDs & \texttt{0x7E0} / \texttt{0x7E8} \\
+& High-Priority Flood ID (\texttt{A8}) & \texttt{0x050} \\
+& Scanner Polling Period & $800\,\text{ms}$ (\texttt{0x19 0x02 0x09}, \texttt{0x22 0xF1 0x90}) \\
+\midrule
+\multirow{5}{*}{FSM Guard} & Max Valid PDU Length (\texttt{MAX\_VALID\_PDU\_LEN}) & $256$\,bytes \\
+& Max Wait Frames (\texttt{MAX\_WFT\_WAIT}) & $3$ frames \\
+& $\text{ST}_{\min}$ Default / Clamp Max & $5\,\text{ms}$ / $20\,\text{ms}$ \\
+& Base $N_{\text{Bs}} / N_{\text{Cr}}$ Timeouts & $1000\,\text{ms}$ ($+500\,\text{ms}$ on congestion) \\
+& Flood Window / Threshold (\texttt{A8}) & $50\,\text{ms}$ / $>25$ frames \\
+\midrule
+\multirow{6}{*}{Active ML (\texttt{River})} & Feature Space Dimension & $6$ continuous behavioral features \\
+& Ensemble Trees ($T$) / Tree Height ($h$) & $15$ trees / height $5$ (\texttt{seed=42}) \\
+& Reference Window / Live Warmup ($w = N_w$) & $40$ frames \\
+& Anomaly Decision Threshold ($\tau$) & $0.62$ \\
+& IPC Socket / Timeout & \texttt{/tmp/isotp\_ml.sock} / $5\,\text{ms}$ \\
+& Telemetry / Control UDP Ports & \texttt{127.0.0.1:9999} / \texttt{127.0.0.1:9998} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Week 15: SocketCAN C11 Realization, OEM Web Dashboard \& 5-Column Frame Analyzer}
+All CAN actors communicate over \texttt{vcan0} via \texttt{socket(PF\_CAN, SOCK\_RAW, CAN\_RAW)}. \texttt{ecu\_node.c} logs every frame to \texttt{logs/vcan\_capture.csv} and queries \texttt{/tmp/isotp\_ml.sock} with a 5\,ms \texttt{SO\_RCVTIMEO} deadline. \texttt{diag\_scanner.c} polls \texttt{0x19 0x02 0x09} (\texttt{P0300}, \texttt{P0420}, \texttt{U0100}, \texttt{C0034}), \texttt{0x22 0xF1 0x90} (VIN \texttt{KMHLN4AJ2MU018492}), and \texttt{0x2E 0xF1 0x99} every 800\,ms. \texttt{dashboard\_server.py} serves port \texttt{8080} with \texttt{CURRENT\_MODE} as Single Source of Truth, syncing \texttt{SET\_MODE:<mode>} every 500\,ms on UDP \texttt{9998} and streaming \texttt{/events} (SSE) to \texttt{templates/index.html}. Figs.~\ref{fig:term_startup}--\ref{fig:mode4_ml_blocks} walk through the live bench demonstration.
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{Figures/01_terminal_startup.png}{\setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.6pt}\fbox{\includegraphics[width=0.95\textwidth]{Figures/01_terminal_startup.png}}}{\fbox{\parbox{0.85\textwidth}{\centering Missing Figure: \texttt{Figures/01\_terminal\_startup.png}}}}
+\caption{Single-command \texttt{./start.sh} orchestrator bringing up \texttt{vcan0}, building C11 targets, initializing the River ML daemon, and launching the diagnostic bench.}
+\label{fig:term_startup}
+\end{figure}
+
+As shown in Fig.~\ref{fig:term_startup}, invoking \texttt{./start.sh} brings up \texttt{vcan0}, compiles all C11 targets in Release mode, starts \texttt{online\_ml\_ids.py} until \texttt{/tmp/isotp\_ml.sock} reports ready, and launches \texttt{ecu\_node} (\texttt{--mode unprotected}), \texttt{diag\_scanner}, and the FastAPI dashboard on port \texttt{8080}.
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{Figures/02_frame_analyzer_decoded.png}{\setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.6pt}\fbox{\includegraphics[width=0.95\textwidth]{Figures/02_frame_analyzer_decoded.png}}}{\fbox{\parbox{0.85\textwidth}{\centering Missing Figure: \texttt{Figures/02\_frame\_analyzer\_decoded.png}}}}
+\caption{Five-column decoded Frame Analyzer translating raw ISO-TP/UDS hex payloads into plain-English diagnostic and attack events with security outcomes.}
+\label{fig:frame_analyzer}
+\end{figure}
+
+Figure~\ref{fig:frame_analyzer} highlights the five-column Frame Analyzer (\texttt{TIME}, \texttt{SENDER}, \texttt{WHAT HAPPENED (PLAIN ENGLISH)}, \texttt{RAW BYTES (DECODED)}, and \texttt{SECURITY OUTCOME}), decoding scanner requests (\texttt{0x7E0}) and ECU replies (\texttt{0x7E8}) alongside bracketed anomalous attack bytes and color-coded outcome badges.
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{Figures/03_mode1_unprotected_baseline.png}{\setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.6pt}\fbox{\includegraphics[width=0.95\textwidth]{Figures/03_mode1_unprotected_baseline.png}}}{\fbox{\parbox{0.85\textwidth}{\centering Missing Figure: \texttt{Figures/03\_mode1\_unprotected\_baseline.png}}}}
+\caption{Mode 1 (\texttt{UNPROTECTED}) clean baseline: all four DTCs (\texttt{P0300}, \texttt{P0420}, \texttt{U0100}, \texttt{C0034}) read \texttt{ACTIVE} at 100\% UDS delivery while River ML warms up.}
+\label{fig:mode1_baseline}
+\end{figure}
+
+In Fig.~\ref{fig:mode1_baseline}, \texttt{UNPROTECTED} mode with attacks stopped shows \texttt{ECU HEALTHY}, VIN \texttt{KMHLN4AJ2MU018492} and all four DTCs \texttt{ACTIVE} at 100.0\% \texttt{Valid UDS Delivery}, the \texttt{HalfSpaceTrees} sparkline well below $\tau = 0.62$, and \texttt{ALLOWED (Normal Traffic)} verdicts.
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{Figures/04_mode1_unprotected_attacked.png}{\setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.6pt}\fbox{\includegraphics[width=0.95\textwidth]{Figures/04_mode1_unprotected_attacked.png}}}{\fbox{\parbox{0.85\textwidth}{\centering Missing Figure: \texttt{Figures/04\_mode1\_unprotected\_attacked.png}}}}
+\caption{Mode 1 (\texttt{UNPROTECTED}) under attack: malformed frames stall the ECU, dropping UDS delivery and triggering the \texttt{VEHICLE SICK} timeout banner.}
+\label{fig:mode1_attacked}
+\end{figure}
+
+Figure~\ref{fig:mode1_attacked} shows \texttt{UNPROTECTED} mode under attack: malformed frames stall the ECU, collapsing \texttt{Valid UDS Delivery} toward 0\%, flipping all four DTCs to \texttt{TIMEOUT} under the red \texttt{VEHICLE SICK} banner, and logging \texttt{EXPLOITED ECU!} in the Frame Analyzer while the background ML sparkline spikes above $\tau = 0.62$.
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{Figures/05_mode2_elantra_stock_blocks_fc.png}{\setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.6pt}\fbox{\includegraphics[width=0.95\textwidth]{Figures/05_mode2_elantra_stock_blocks_fc.png}}}{\fbox{\parbox{0.85\textwidth}{\centering Missing Figure: \texttt{Figures/05\_mode2\_elantra\_stock\_blocks\_fc.png}}}}
+\caption{Mode 2 (\texttt{ELANTRA STOCK}) successfully blocking unsolicited Flow Control injection (\texttt{A1}--\texttt{A3}, \texttt{A7}) via \texttt{BLOCKED\_BY\_ELANTRA\_STACK}.}
+\label{fig:mode2_blocks_fc}
+\end{figure}
+
+In Fig.~\ref{fig:mode2_blocks_fc}, \texttt{ELANTRA STOCK} mode blocks unsolicited Flow Control (\texttt{A1}--\texttt{A3}, \texttt{A7}) and \texttt{0x050} flood (\texttt{A8}) frames (\texttt{BLOCKED BY ELANTRA STACK}), preserving VIN \texttt{KMHLN4AJ2MU018492} and all four \texttt{ACTIVE} DTCs at 100\% \texttt{Valid UDS Delivery}.
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{Figures/06_mode2_elantra_stock_fails_a4_a6.png}{\setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.6pt}\fbox{\includegraphics[width=0.95\textwidth]{Figures/06_mode2_elantra_stock_fails_a4_a6.png}}}{\fbox{\parbox{0.85\textwidth}{\centering Missing Figure: \texttt{Figures/06\_mode2\_elantra\_stock\_fails\_a4\_a6.png}}}}
+\caption{Mode 2 (\texttt{ELANTRA STOCK}) failing against \texttt{A4}--\texttt{A6} framing attacks (\texttt{EXPLOITED ECU!}), replicating the 2021 Hyundai Elantra CN7 vulnerability.}
+\label{fig:mode2_fails_a4_a6}
+\end{figure}
+
+Figure~\ref{fig:mode2_fails_a4_a6} replicates the 2021 Hyundai Elantra CN7 flaw: against \texttt{A4}--\texttt{A6}, \texttt{ELANTRA STOCK} trusts 4,095-byte First Frames and aborts on forged sequence numbers, dropping \texttt{Valid UDS Delivery}, turning DTCs to \texttt{TIMEOUT} (\texttt{VEHICLE SICK}), and logging \texttt{EXPLOITED ECU! (Bypassed Elantra Stock)}.
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{Figures/07_mode3_fsm_guard_saves_ecu.png}{\setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.6pt}\fbox{\includegraphics[width=0.95\textwidth]{Figures/07_mode3_fsm_guard_saves_ecu.png}}}{\fbox{\parbox{0.85\textwidth}{\centering Missing Figure: \texttt{Figures/07\_mode3\_fsm\_guard\_saves\_ecu.png}}}}
+\caption{Mode 3 (\texttt{FSM GUARD}) defeating framing and flood attacks (\texttt{A1}--\texttt{A8}) at $\sim 1.5\,\mu\text{s}$ latency and restoring 100\% UDS DTC readout.}
+\label{fig:mode3_fsm_saves}
+\end{figure}
+
+In Fig.~\ref{fig:mode3_fsm_saves}, \texttt{FSM GUARD} drops \texttt{A1}--\texttt{A8} packets in $\sim 1.5\,\mu\text{s}$ (\texttt{BLOCKED BY FSM}), restoring 100\% \texttt{Valid UDS Delivery} and all four \texttt{ACTIVE} DTCs under the green \texttt{ECU HEALTHY} banner.
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{Figures/08_mode3_fsm_bypassed_by_zeroday.png}{\setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.6pt}\fbox{\includegraphics[width=0.95\textwidth]{Figures/08_mode3_fsm_bypassed_by_zeroday.png}}}{\fbox{\parbox{0.85\textwidth}{\centering Missing Figure: \texttt{Figures/08\_mode3\_fsm\_bypassed\_by\_zeroday.png}}}}
+\caption{Mode 3 (\texttt{FSM GUARD}) bypassed by zero-day \texttt{A9}: syntactically valid UDS \texttt{0x28}/\texttt{0x10} Single Frames silence the ECU (\texttt{BYPASSED\_FSM\_A9}).}
+\label{fig:mode3_fsm_bypassed}
+\end{figure}
+
+Figure~\ref{fig:mode3_fsm_bypassed} demonstrates \texttt{A9} bypassing \texttt{FSM GUARD}: syntactically valid UDS \texttt{0x28 0x03 0x01} / \texttt{0x10 0x02} Single Frames pass (\texttt{EXPLOITED ECU!}) and silence the ECU for 3,000\,ms, driving DTCs to \texttt{TIMEOUT} (\texttt{VEHICLE SICK}) while the \texttt{HalfSpaceTrees} sparkline spikes above $\tau = 0.62$.
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{Figures/09_mode4_active_ml_blocks_zeroday.png}{\setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.6pt}\fbox{\includegraphics[width=0.95\textwidth]{Figures/09_mode4_active_ml_blocks_zeroday.png}}}{\fbox{\parbox{0.85\textwidth}{\centering Missing Figure: \texttt{Figures/09\_mode4\_active\_ml\_blocks\_zeroday.png}}}}
+\caption{Mode 4 (\texttt{ACTIVE ML}) blocking zero-day \texttt{A9} in real time as \texttt{HalfSpaceTrees} anomaly score spikes above $\tau = 0.62$, recovering all 4 DTCs.}
+\label{fig:mode4_ml_blocks}
+\end{figure}
+
+Finally, Fig.~\ref{fig:mode4_ml_blocks} shows \texttt{ACTIVE ML (RIVER)} neutralizing \texttt{A9} in real time: logging \texttt{BLOCKED BY ML} verdicts in the Frame Analyzer, restoring 100\% \texttt{Valid UDS Delivery} for VIN \texttt{KMHLN4AJ2MU018492}, and recovering all four \texttt{ACTIVE} DTCs without model poisoning.
+
+\subsection{Week 16: Quantitative Evaluation, Latency/Memory Footprint \& Wire-Level \texttt{candump} Dissection}
+Table~\ref{tab:mode_scenario_matrix} and Fig.~\ref{fig:mode_comparison} present the empirical benchmark across all four modes over 100 baseline polls and 20 attack trials per scenario (\texttt{A1}--\texttt{A9}).
+
+\begin{table}[htbp]
+\centering
+\caption{4-Mode $\times$ 10-Scenario UDS Delivery and Attack Block Matrix (\%)}
+\label{tab:mode_scenario_matrix}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}Xrrrrrrrr@{}}
+\toprule
+\multirow{2}{*}{\textbf{Scenario}} & \multicolumn{2}{c}{\textbf{Unprotected}} & \multicolumn{2}{c}{\textbf{Elantra Stock}} & \multicolumn{2}{c}{\textbf{FSM Guard}} & \multicolumn{2}{c}{\textbf{Active ML}} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9}
+ & \textbf{Deliv.} & \textbf{Block} & \textbf{Deliv.} & \textbf{Block} & \textbf{Deliv.} & \textbf{Block} & \textbf{Deliv.} & \textbf{Block} \\
+\midrule
+Baseline (100 polls) & 100.0 & ---  & 100.0 & ---   & 100.0 & ---   & 98.0  & ---   \\
+A1 (Spoofed FC CTS)  & 5.0   & 0.0  & 100.0 & 100.0 & 100.0 & 100.0 & 95.0  & 95.0  \\
+A2 (FC\_WAIT Flood)   & 5.0   & 0.0  & 95.0  & 95.0  & 95.0  & 95.0  & 90.0  & 90.0  \\
+A3 (Spoofed OVFLW)   & 5.0   & 0.0  & 95.0  & 95.0  & 95.0  & 95.0  & 90.0  & 90.0  \\
+A4 (4095\,B FF)      & 0.0   & 0.0  & 0.0   & 0.0   & 100.0 & 100.0 & 95.0  & 95.0  \\
+A5 (Wrong CF SN)     & 0.0   & 0.0  & 5.0   & 0.0   & 100.0 & 100.0 & 95.0  & 95.0  \\
+A6 (Mid-RX Hijack)   & 0.0   & 0.0  & 5.0   & 0.0   & 95.0  & 95.0  & 85.0  & 85.0  \\
+A7 (Reserved FC FS)  & 5.0   & 0.0  & 100.0 & 100.0 & 100.0 & 100.0 & 90.0  & 90.0  \\
+A8 (0x050 Bus Flood) & 5.0   & 0.0  & 100.0 & 100.0 & 100.0 & 100.0 & 95.0  & 95.0  \\
+A9 (Zero-Day 0x28)   & 0.0   & 0.0  & 0.0   & 0.0   & 0.0   & 0.0   & 100.0 & 100.0 \\
+\midrule
+\textbf{Aggregate}   & \textbf{37.50} & \textbf{0.00} & \textbf{71.43} & \textbf{54.44} & \textbf{91.79} & \textbf{87.22} & \textbf{94.64} & \textbf{92.78} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{Figures/02_mode_comparison_delivery.png}{%
+  \includegraphics[width=0.92\textwidth]{Figures/02_mode_comparison_delivery.png}%
+}{%
+  \fbox{\parbox{0.85\textwidth}{\centering Placeholder: \texttt{Figures/02\_mode\_comparison\_delivery.png}}}%
+}
+\caption{UDS diagnostic delivery rate (\%) across Baseline and attacks \texttt{A1}--\texttt{A9} for all four security modes.}
+\label{fig:mode_comparison}
+\end{figure}
+
+Fig.~\ref{fig:mode_comparison} and Table~\ref{tab:mode_scenario_matrix} confirm the complementary strengths of the hybrid defense: \texttt{FSM Guard} achieves 95.0\%--100.0\% delivery across \texttt{A1}--\texttt{A8} (87.22\% aggregate block) but collapses to 0.0\% on \texttt{A9}, whereas \texttt{Active ML} achieves 100.0\% block and delivery on \texttt{A9} and 94.64\% aggregate delivery (2.0\% baseline FPR).
+
+Table~\ref{tab:latency_throughput} and Fig.~\ref{fig:latency_cdf} report the end-to-end SocketCAN (\texttt{vcan0}) + UDP round-trip latency ($\text{fps} = 10^6 / \mu_{\text{lat}}$). In-process C11 \texttt{FSM Guard} overhead is $\approx 1.5\,\mu\text{s}$, while \texttt{Active ML} adds Unix socket IPC ($\text{mean} = 997.34\,\mu\text{s}$, $\text{P99} = 1.61$\,ms), remaining well within $10$--$50$\,ms UDS budgets.
+
+\begin{table}[htbp]
+\centering
+\caption{End-to-End SocketCAN + UDP Per-Frame Latency ($\mu$s) and Throughput}
+\label{tab:latency_throughput}
+\small
+\begin{tabularx}{\textwidth}{@{}Xrrrrrr@{}}
+\toprule
+\textbf{Security Mode} & \textbf{Mean ($\mu$s)} & \textbf{Std Dev ($\mu$s)} & \textbf{P50 ($\mu$s)} & \textbf{P95 ($\mu$s)} & \textbf{P99 ($\mu$s)} & \textbf{Throughput (fps)} \\
+\midrule
+Unprotected   & 468.65 & 416.63 & 451.76  & 1181.54 & 1438.04 & 2,134 \\
+Elantra Stock & 501.66 & 443.79 & 462.62  & 1248.66 & 1424.14 & 1,993 \\
+FSM Guard     & 499.42 & 460.30 & 440.85  & 1301.70 & 1524.94 & 2,002 \\
+Active ML     & 997.34 & 269.55 & 1039.56 & 1318.95 & 1610.28 & 1,003 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{Figures/05_latency_cdf.png}{%
+  \includegraphics[width=0.84\textwidth]{Figures/05_latency_cdf.png}%
+}{%
+  \fbox{\parbox{0.8\textwidth}{\centering Placeholder: \texttt{Figures/05\_latency\_cdf.png}}}%
+}
+\caption{Empirical Cumulative Distribution Function (CDF) of end-to-end per-frame latency ($\mu$s, log scale).}
+\label{fig:latency_cdf}
+\end{figure}
+
+Table~\ref{tab:memory_footprint} shows that \texttt{ecu\_node} consumes only $1,752$--$1,756$\,KB \texttt{VmRSS} ($\approx 1.71$\,MB) with zero offline training datasets, orders of magnitude smaller than GPU-backed deep-learning IDS architectures.
+
+\begin{table}[htbp]
+\centering
+\caption{Embedded Memory Footprint (\texttt{VmRSS}) vs.\ Deep-Learning Literature}
+\label{tab:memory_footprint}
+\small
+\begin{tabularx}{\textwidth}{@{}lXXc@{}}
+\toprule
+\textbf{Architecture / Mode} & \textbf{Model / Mechanism} & \textbf{Memory (\texttt{VmRSS})} & \textbf{Offline Train?} \\
+\midrule
+GIDS (Seo et al.~\cite{Seo2018})       & Generative Adversarial Net & $> 150$\,MB (GPU/TF)   & Yes \\
+DCNN (Song et al.~\cite{Song2020})     & Deep Convolutional NN      & $> 80$\,MB (GPU/Keras) & Yes \\
+SR-CNN (Luo et al.~\cite{Luo2025})     & Spectral Residual + CNN    & $> 25$\,MB (PyTorch)   & Yes \\
+CAT-FSL (Duy et al.~\cite{Duy2025})    & Few-Shot Anomaly Transf.   & $> 40$\,MB (PyTorch)   & Yes \\
+\midrule
+\textbf{FSM Guard (Ours, C11)}         & Deterministic ISO-TP FSM   & \textbf{1,756\,KB}     & \textbf{No} \\
+\textbf{Active ML (Ours, C11 + HST)}   & 15 Half-Space Trees ($h=5$) & \textbf{1,752\,KB (ECU)} & \textbf{No (40f)} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Table~\ref{tab:ml_roc_metrics} and Figs.~\ref{fig:ml_confusion_roc}--\ref{fig:ml_convergence} quantify \texttt{HalfSpaceTrees} performance across 280 \texttt{Active ML} trials ($\text{AUROC} = 0.9986$, $\text{Precision} = 0.9882$, $\text{Recall} = 0.9278$, $\text{F1} = 0.9570$), with 100.0\% \texttt{A9} detection and 0.0\% rolling FPR from frame 80 onward.
+
+\begin{table}[htbp]
+\centering
+\caption{\texttt{HalfSpaceTrees} Classification Summary ($\tau = 0.62$, 280 Trials)}
+\label{tab:ml_roc_metrics}
+\small
+\begin{tabularx}{\textwidth}{@{}XrXr@{}}
+\toprule
+\textbf{Metric} & \textbf{Value} & \textbf{Parameter / Class} & \textbf{Value} \\
+\midrule
+AUROC     & 0.9986 & Anomaly Threshold ($\tau$) & 0.62 \\
+Precision & 0.9882 & Warmup Target              & 40 frames \\
+Recall    & 0.9278 & Trees / Height             & $15$ / $5$ \\
+F1-Score  & 0.9570 & Normal / Attack Correct    & 98/100 / 167/180 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{Figures/06_ml_confusion_roc.png}{%
+  \includegraphics[width=0.94\textwidth]{Figures/06_ml_confusion_roc.png}%
+}{%
+  \fbox{\parbox{0.85\textwidth}{\centering Placeholder: \texttt{Figures/06\_ml\_confusion\_roc.png}}}%
+}
+\caption{ROC curve ($\text{AUROC} = 0.9986$) and normalized 4-class confusion matrix for \texttt{Active ML}.}
+\label{fig:ml_confusion_roc}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{Figures/03_ml_anomaly_timeline.png}{%
+  \includegraphics[width=0.92\textwidth]{Figures/03_ml_anomaly_timeline.png}%
+}{%
+  \fbox{\parbox{0.85\textwidth}{\centering Placeholder: \texttt{Figures/03\_ml\_anomaly\_timeline.png}}}%
+}
+\caption{Streaming \texttt{HalfSpaceTrees} anomaly score timeline across Baseline, \texttt{A4}, \texttt{A9}, and Recovery.}
+\label{fig:ml_timeline}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{Figures/04_online_learning_convergence.png}{%
+  \includegraphics[width=0.88\textwidth]{Figures/04_online_learning_convergence.png}%
+}{%
+  \fbox{\parbox{0.85\textwidth}{\centering Placeholder: \texttt{Figures/04\_online\_learning\_convergence.png}}}%
+}
+\caption{Online learning convergence over 0--200 frames: rolling FPR remains 0.0\% while A9 detection reaches 100.0\%.}
+\label{fig:ml_convergence}
+\end{figure}
+
+Finally, Table~\ref{tab:hex_dissection} dissects representative wire-level \texttt{candump} hex frames captured in \texttt{logs/vcan\_capture.csv}.
+
+\begin{table}[htbp]
+\centering
+\caption{Wire-Level \texttt{candump} Hex Dissection for Normal and Attack Frames}
+\label{tab:hex_dissection}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}lclX@{}}
+\toprule
+\textbf{Frame / Attack} & \textbf{ID / PCI} & \textbf{Raw 8-Byte Hex Payload} & \textbf{Protocol / Behavioral Interpretation} \\
+\midrule
+Normal Read DTCs & \texttt{0x7E0} SF & \texttt{03 19 02 09 00 00 00 00} & Valid 3-byte UDS \texttt{0x19 02 09} request \\
+Normal DTC FF    & \texttt{0x7E8} FF & \texttt{10 0F 59 02 FF 03 00 09} & Valid 15-byte ECU response (\texttt{P0300} start) \\
+\textbf{A4} Oversized FF & \texttt{0x7E0} FF & \texttt{1F FF 22 F1 90 00 00 00} & Declared length \texttt{0xFFF = 4095\,B} ($>256$\,B) \\
+\textbf{A5} Wrong SN CF  & \texttt{0x7E0} CF & \texttt{25 DE AD BE EF CA FE BA} & Sequence \texttt{SN=5} injected out of order \\
+\textbf{A6} Mid-RX SF    & \texttt{0x7E0} SF & \texttt{03 22 F1 90 00 00 00 00} & Valid SF injected while \texttt{RX\_ACTIVE} \\
+\textbf{A9} Silence SF   & \texttt{0x7E0} SF & \texttt{03 28 03 01 <rand4>}       & Valid SF UDS \texttt{0x28} + high-entropy padding \\
+\textbf{A9} Reset SF     & \texttt{0x7E0} SF & \texttt{02 10 02 <rand5>}          & Valid SF UDS \texttt{0x10 02} + jittered burst \\
+\bottomrule
+\end{tabularx}
+\end{table}

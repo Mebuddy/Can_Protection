@@ -1,0 +1,103 @@
+\chapter{Activities of the Department}
+\label{chap:dept}
+
+\section{MG ZS EV Powertrain and Diagnostic CAN Architecture}
+Within the MG--RVCE Center of Excellence in Electric Vehicle Technology (CoE--EV), departmental activities focus on high-voltage (HV) electric powertrain integration, in-vehicle networking, and On-Board Diagnostics (OBD-II) / Unified Diagnostic Services (UDS) instrumentation. Practical hardware inspection and systems training on the \textbf{MG ZS EV} bench highlighted five tightly coupled HV and powertrain Electronic Control Units (ECUs) interconnected over shared CAN buses:
+\begin{itemize}
+    \item \textbf{Battery Management System (BMS):} Continuously monitors cell voltages, pack current, state of charge (SoC), cell balancing, and thermal thresholds for the underbody lithium-ion battery pack.
+    \item \textbf{Onboard Charger (OBC):} Converts external AC supply power into regulated DC power for high-voltage battery charging while negotiating charging limits over CAN.
+    \item \textbf{Electric Drive Unit (EDU):} Integrates the traction electric motor and reduction transmission to convert electrical energy into mechanical propulsion.
+    \item \textbf{Power Distribution Unit (PDU):} Routes high-voltage DC power across traction, charging, and auxiliary loads with contactor and fuse protection.
+    \item \textbf{Power Electronics Block (PEB):} Houses the traction inverter and DC--DC converter stages governing motor torque and 12\,V auxiliary bus regulation.
+\end{itemize}
+Alongside real-time control loops, Advanced Driver Assistance Systems (ADAS) sensors, thermal management loops, and internal fuse/relay distribution rely on periodic OBD-II and UDS (ISO 14229-1) \cite{ISO14229} diagnostic polling.
+
+\section{Classic CAN and CAN-FD Physical/Data-Link Layer}
+The Controller Area Network (ISO 11898-1) \cite{ISO11898} employs a broadcast, multi-master serial bus using non-destructive bitwise arbitration on the 11-bit (Standard) or 29-bit (Extended) CAN identifier. Lower numerical identifiers win bus arbitration without collision-induced retransmissions. For a classic CAN frame at nominal bit rate $R_b$ (typically $500\,\text{kbps}$ on powertrain/diagnostic buses) carrying $L_{\text{data}} \in [0, 8]$ data bytes, the worst-case bit-stuffed frame transmission time $T_{\text{frame}}$ is bounded by:
+\begin{equation}
+T_{\text{frame}}(L_{\text{data}}) = \frac{1}{R_b} \left( 47 + 8 L_{\text{data}} + \left\lfloor \frac{34 + 8 L_{\text{data}} - 1}{4} \right\rfloor \right),
+\end{equation}
+where $47$ bits represent SOF, arbitration, control, CRC, ACK, and EOF fields, and the floor term accounts for worst-case 5-bit-stuffing overhead. CAN with Flexible Data-Rate (CAN-FD) extends the payload to $64$\,bytes with dual-rate bit switching, though legacy and mid-tier diagnostic ECUs predominantly remain on classic 8-byte CAN \cite{Baek2026}.
+
+\section{ISO 15765-2 (ISO-TP) Transport Protocol}
+Because UDS diagnostic payloads—such as a 17-character Vehicle Identification Number (VIN) or multi-record Diagnostic Trouble Code (DTC) lists—routinely exceed 8 bytes, ISO 15765-2:2024 \cite{ISO15765} defines four Protocol Control Information (PCI) frame types encoded in the upper nibble of byte 0:
+\begin{itemize}
+    \item \textbf{Single Frame (SF, \texttt{0x0N}):} Transports $N \in [1, 7]$ bytes in a single classic CAN frame.
+    \item \textbf{First Frame (FF, \texttt{0x1N NN}):} Initiates a multi-frame transfer by declaring a 12-bit total payload length $L_{\text{FF}} \in [8, 4095]$\,bytes (or 32-bit extended length when $L_{\text{FF}} = 0$) and carrying the first 6 data bytes.
+    \item \textbf{Consecutive Frame (CF, \texttt{0x2S}):} Carries up to 7 subsequent data bytes per frame with a modulo-16 Sequence Number $S = (\text{SN} \bmod 16)$ starting at $1$ and wrapping $15 \to 0$.
+    \item \textbf{Flow Control (FC, \texttt{0x3F BS STmin}):} Sent by the receiver to regulate transmission via Flow Status $F \in \{0:\text{CTS}, 1:\text{WT}, 2:\text{OVFLW}\}$, Block Size ($\text{BS}$), and Separation Time Minimum ($ST_{\min}$).
+\end{itemize}
+ISO 15765-2 enforces four network-layer timing bounds: sender CAN transmit timeout $N_{As} = 1000\,\text{ms}$, receiver CAN transmit timeout $N_{Ar} = 1000\,\text{ms}$, sender wait-for-FC timeout $N_{Bs} = 1000\,\text{ms}$, and receiver wait-for-CF timeout $N_{Cr} = 1000\,\text{ms}$.
+
+\section{Unified Diagnostic Services (UDS, ISO 14229-1)}
+UDS \cite{ISO14229} operates over ISO-TP (typically request ID \texttt{0x7E0}, response ID \texttt{0x7E8}) using Service Identifiers (SIDs). Key services modeled in our departmental testbed include:
+\begin{itemize}
+    \item \texttt{0x10} (\textit{DiagnosticSessionControl}): Switches ECU sessions (e.g., \texttt{0x01} Default, \texttt{0x02} Programming, \texttt{0x03} Extended).
+    \item \texttt{0x19} (\textit{ReadDTCInformation}): Sub-function \texttt{0x02 0x09} retrieves active Diagnostic Trouble Codes.
+    \item \texttt{0x22} (\textit{ReadDataByIdentifier}): Sub-function \texttt{0xF1 0x90} reads the 17-character VIN.
+    \item \texttt{0x28} (\textit{CommunicationControl}): Sub-function \texttt{0x03 0x01} (\textit{DisableRxAndTx}) mutes non-essential ECU communication if unauthenticated.
+\end{itemize}
+
+\section{Problem Identification: Baek et al.\ (2026) and Zero-Day $A_9$}
+While CAN bus security research has historically focused on spoofing actuation frames \cite{Koscher2010,Miller2015}, Baek et al.\ (2026) \cite{Baek2026} demonstrated that the ISO 15765-2 transport layer itself is an exploitable attack surface. By injecting malformed PCI headers—such as oversized First Frame lengths ($4095$\,bytes), corrupted Sequence Numbers, unsolicited Flow Control frames, or mid-transfer Single Frames—an attacker can stall an ECU's diagnostic receive buffer. In Baek et al.'s evaluation on a 2021 Hyundai Elantra CN7, these transport-layer attacks concealed active DTCs and caused complete denial of diagnostic services (``The Vehicle May Be Sick'').
+
+Furthermore, purely deterministic protocol guards are blind to semantically valid, well-formed ISO-TP frames that abuse UDS services at anomalous rates or timing patterns—such as unauthorized \texttt{0x28 0x03 0x01} or \texttt{0x10 0x02} Single Frames ($A_9$) that silence ECU responses while passing every ISO 15765-2 framing check. Table~\ref{tab:dept_attack_taxonomy} summarizes all nine evaluated attacks ($A_1$--$A_9$).
+
+\begin{table}[htbp]
+\centering
+\caption{Taxonomy of Evaluated ISO-TP Framing and Behavioral Zero-Day Attacks}
+\label{tab:dept_attack_taxonomy}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}l l X X@{}}
+\toprule
+\textbf{ID} & \textbf{Attack Name} & \textbf{PCI / Payload Signature} & \textbf{Targeted Mechanism} \\
+\midrule
+$A_1$ & FC Hijack (CTS) & \texttt{30 00 00 ...} (unsolicited) & Forces premature/unthrottled TX \\
+$A_2$ & FC Wait Flood (WT) & \texttt{31 00 00 ...} ($\text{WFT} > 3$) & Induces infinite TX wait stall \\
+$A_3$ & FC Overflow (OVFLW) & \texttt{32 00 00 ...} & Aborts legitimate ECU TX \\
+$A_4$ & Oversized FF Length & \texttt{1F FF ...} ($4095$\,B) & Exhausts/stalls ECU RX buffer \\
+$A_5$ & Wrong Sequence Number & \texttt{25 DE AD ...} ($\text{SN}=5$) & Aborts active multi-frame RX \\
+$A_6$ & Mid-RX Session Overwrite & Rogue \texttt{SF}/\texttt{FF} during RX & Corrupts in-flight reassembly \\
+$A_7$ & FC Parameter Tampering & \texttt{30 FF 7F ...} ($ST_{\min}=127$\,ms) & Slows TX beyond scanner timeout \\
+$A_8$ & High-Rate CAN Flood & ID \texttt{0x050} burst & Starves diagnostic bus arbitration \\
+$A_9$ & Zero-Day Behavioral & Valid \texttt{SF} (\texttt{0x28 03 01} / \texttt{0x10 02}) & Bypasses FSM; silences ECU \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Comparative Literature Survey}
+Table~\ref{tab:dept_lit_survey} synthesizes 10 foundational peer-reviewed works on CAN/ISO-TP exploitation and automotive intrusion detection, highlighting the research gap addressed by our hybrid FSM + Active ML architecture.
+
+\begin{table}[htbp]
+\centering
+\caption{Comparative Literature Survey of Automotive Protocol Attacks and Intrusion Detection}
+\label{tab:dept_lit_survey}
+\scriptsize
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{@{}p{2.3cm} p{2.7cm} X X@{}}
+\toprule
+\textbf{Author (Year)} & \textbf{Focus / Domain} & \textbf{Key Contribution} & \textbf{Identified Limitation} \\
+\midrule
+Baek et al.\ (2026) \cite{Baek2026} & ISO-TP DoS on 2021 Hyundai Elantra & Proposed 8 ISO-TP attacks ($A_1$--$A_8$); proved 3 stall real OEM ECUs & Single-vehicle study; no defense implementation \\
+\midrule
+Chatterjee et al.\ (2024) \cite{Chatterjee2024} & Commercial vehicle UDS/ISO-TP & Exploited gateway-permitted UDS/ISO-TP on Freightliner Cascadia & Attack feasibility only; no real-time IDS \\
+\midrule
+Feng et al.\ (2024) \cite{Feng2024} & Cross-layer protocol desync & Formalized off-path state desynchronization \& semantic gaps & Focused on TCP/IP rather than CAN/ISO-TP \\
+\midrule
+Koscher et al.\ (2010) \cite{Koscher2010} & Experimental vehicle CAN security & First end-to-end CAN injection compromise of brakes/engine & Pre-dates ISO-TP transport-layer DoS \\
+\midrule
+Miller \& Valasek (2015) \cite{Miller2015} & Remote CAN exploitation & Remote Jeep Cherokee compromise via gateway/CAN injection & Relies on physical/infotainment pivot \\
+\midrule
+Dong et al.\ (2024) \cite{Dong2024} & Frequency \& arbitration IDS & 94.82\% detection via IAT deviation + arbitration interrupt & Misses timing-preserving ISO-TP state attacks \\
+\midrule
+Luo et al.\ (2025) \cite{Luo2025} & Lightweight CNN + Spectral Residual & Reduced deep-learning overhead for CAN anomaly detection & Offline training; blind to unseen zero-day $A_9$ \\
+\midrule
+Duy et al.\ (2025) \cite{Duy2025} & Few-shot Transformer IDS & Multi-class CAN IDS under class imbalance & High transformer memory/latency for ECUs \\
+\midrule
+Seo et al.\ (2018) \cite{Seo2018} & GIDS (GAN-based CAN IDS) & Generative adversarial anomaly detection for unknown CAN IDs & GPU-class training; unsuitable for MCU/ECU \\
+\midrule
+Song et al.\ (2020) \cite{Song2020} & Deep CNN (Reduced Inception) & High accuracy on fixed-ID CAN spoofing datasets & Static offline model; no transport-layer FSM \\
+\bottomrule
+\end{tabularx}
+\end{table}

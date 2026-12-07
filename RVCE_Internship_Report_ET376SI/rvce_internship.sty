@@ -1,0 +1,71 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{rvce_internship}[2026/12/07 RVCE ET376SI Summer Internship Style]
+
+\RequirePackage[a4paper, margin=1in, headheight=30pt, headsep=14pt]{geometry}
+\RequirePackage{graphicx}
+\RequirePackage{fancyhdr}
+\RequirePackage{booktabs}
+\RequirePackage{tabularx}
+\RequirePackage{multirow}
+\RequirePackage{amsmath}
+\RequirePackage{amssymb}
+\RequirePackage{float}
+\RequirePackage{subcaption}
+\RequirePackage{setspace}
+\RequirePackage{xcolor}
+\RequirePackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc}
+\RequirePackage{listings}
+\RequirePackage[hidelinks,plainpages=false,pdfpagelabels,hypertexnames=false]{hyperref}
+\RequirePackage[backend=biber,style=ieee]{biblatex}
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  frame=single,
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  keywordstyle=\bfseries\color{blue!70!black},
+  commentstyle=\itshape\color{green!45!black},
+  stringstyle=\color{red!60!black}
+}
+
+\emergencystretch=2em
+\hbadness=10000
+\hfuzz=3pt
+
+\raggedbottom
+\setcounter{topnumber}{4}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.75}
+
+% Header & Footer Configuration
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{%
+  \IfFileExists{Figures/RV_logoVec.png}{%
+    \includegraphics[height=0.65cm]{Figures/RV_logoVec.png}%
+  }{\textbf{RVCE}}%
+}
+\fancyhead[R]{\small\textit{RV College of Engineering\textsuperscript{\textregistered}, Bengaluru --- Dept. of ETE (ET376SI)}}
+\fancyfoot[L]{\footnotesize Rashtreeya Sikshana Samithi Trust \textbar\ Go, change the world}
+\fancyfoot[R]{\footnotesize\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyhead[L]{%
+    \IfFileExists{Figures/RV_logoVec.png}{%
+      \includegraphics[height=0.65cm]{Figures/RV_logoVec.png}%
+    }{\textbf{RVCE}}%
+  }%
+  \fancyhead[R]{\small\textit{RV College of Engineering\textsuperscript{\textregistered}, Bengaluru --- Dept. of ETE (ET376SI)}}%
+  \fancyfoot[L]{\footnotesize Rashtreeya Sikshana Samithi Trust \textbar\ Go, change the world}%
+  \fancyfoot[R]{\footnotesize\thepage}%
+  \renewcommand{\headrulewidth}{0.4pt}%
+  \renewcommand{\footrulewidth}{0.4pt}%
+}
+
+\onehalfspacing

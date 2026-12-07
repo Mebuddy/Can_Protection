@@ -1,0 +1,153 @@
+{
+  "modes": {
+    "unprotected": {
+      "latency_mean_us": 468.653,
+      "latency_std_us": 416.634,
+      "latency_p50_us": 451.759,
+      "latency_p95_us": 1181.542,
+      "latency_p99_us": 1438.04,
+      "uds_delivery_pct": 37.5,
+      "attack_block_pct": 0.0,
+      "fpr_pct": 0.0,
+      "rss_memory_kb": 1756
+    },
+    "elantra": {
+      "latency_mean_us": 501.659,
+      "latency_std_us": 443.786,
+      "latency_p50_us": 462.615,
+      "latency_p95_us": 1248.655,
+      "latency_p99_us": 1424.137,
+      "uds_delivery_pct": 71.43,
+      "attack_block_pct": 54.44,
+      "fpr_pct": 0.0,
+      "rss_memory_kb": 1756
+    },
+    "fsm": {
+      "latency_mean_us": 499.415,
+      "latency_std_us": 460.299,
+      "latency_p50_us": 440.849,
+      "latency_p95_us": 1301.697,
+      "latency_p99_us": 1524.944,
+      "uds_delivery_pct": 91.79,
+      "attack_block_pct": 87.22,
+      "fpr_pct": 0.0,
+      "rss_memory_kb": 1756
+    },
+    "ml": {
+      "latency_mean_us": 997.338,
+      "latency_std_us": 269.554,
+      "latency_p50_us": 1039.556,
+      "latency_p95_us": 1318.945,
+      "latency_p99_us": 1610.277,
+      "uds_delivery_pct": 94.64,
+      "attack_block_pct": 92.78,
+      "fpr_pct": 2.0,
+      "rss_memory_kb": 1752
+    }
+  },
+  "ml_classification": {
+    "threshold": 0.62,
+    "auroc": 0.9986,
+    "precision": 0.9882,
+    "recall": 0.9278,
+    "f1": 0.957,
+    "roc_fpr": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.02,
+      0.02,
+      0.07,
+      0.09,
+      0.71,
+      0.73,
+      1.0
+    ],
+    "roc_tpr": [
+      0.0,
+      0.0056,
+      0.2111,
+      0.2222,
+      0.4167,
+      0.4278,
+      0.4556,
+      0.4667,
+      0.6833,
+      0.6944,
+      0.9278,
+      0.9278,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "class_labels": [
+      "Normal",
+      "Framing A1-A7",
+      "Flood A8",
+      "Zero-Day A9"
+    ],
+    "confusion_matrix": [
+      [
+        98,
+        2,
+        0,
+        0
+      ],
+      [
+        12,
+        128,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        19,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        20
+      ]
+    ],
+    "confusion_matrix_norm": [
+      [
+        0.98,
+        0.02,
+        0.0,
+        0.0
+      ],
+      [
+        0.0857,
+        0.9143,
+        0.0,
+        0.0
+      ],
+      [
+        0.05,
+        0.0,
+        0.95,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ]
+  }
+}

@@ -1,0 +1,138 @@
+\chapter{Implementation and Platform Realization}
+\label{chap:implement}
+
+\section{Software Stack and Toolchain}
+The ISO-TP (ISO 15765-2) penetration testing bench and hybrid intrusion detection platform were realized as a multi-process Linux SocketCAN digital twin combining deterministic C11 real-time nodes with a streaming Python machine learning daemon and an OEM-style web telemetry server:
+\begin{itemize}
+    \item \textbf{Systems \& SocketCAN Layer:} C11 compiled with CMake (\texttt{Release} profile) against Linux SocketCAN (\texttt{PF\_CAN}, \texttt{SOCK\_RAW}, \texttt{CAN\_RAW}) on the virtual CAN bus \texttt{vcan0}.
+    \item \textbf{Streaming Machine Learning Daemon:} Python 3.12 with \texttt{river} (\texttt{preprocessing.MinMaxScaler} and \texttt{anomaly.HalfSpaceTrees}) running as an asynchronous Unix domain socket service on \texttt{/tmp/isotp\_ml.sock}.
+    \item \textbf{Telemetry \& Dashboard Backend:} FastAPI and Uvicorn serving Server-Sent Events (\texttt{/events}) on HTTP port \texttt{8080}, paired with UDP telemetry ingestion on port \texttt{9999} and UDP mode control on port \texttt{9998}.
+    \item \textbf{Evaluation \& Visualization:} NumPy, Pandas, Scikit-Learn, and Matplotlib (\texttt{Agg} backend, 300\,DPI) for automated SocketCAN benchmarking and publication figure generation.
+    \item \textbf{Frontend Interface:} Vanilla HTML5, CSS3, and JavaScript (\texttt{templates/index.html}) modeled after Hyundai GDS and Vector CANalyzer diagnostic benches.
+\end{itemize}
+
+\section{Linux SocketCAN (\texttt{PF\_CAN}, \texttt{SOCK\_RAW}) C11 Nodes}
+All CAN bus actors communicate over standard Linux \texttt{struct can\_frame} structures bound to \texttt{vcan0} via \texttt{socket(PF\_CAN, SOCK\_RAW, CAN\_RAW)}, ensuring wire-level fidelity with physical CAN transceivers.
+
+\subsection{Simulated ECU \& Dual-Layer Guard (\texttt{ecu\_node.c})}
+The ECU node listens on physical request ID \texttt{0x7E0} (and monitors flood ID \texttt{0x050}), responding on \texttt{0x7E8} with simulated Hyundai Elantra CN7 / MG EV UDS services:
+\begin{itemize}
+    \item \textbf{Four Runtime Security Modes:} Controlled via \texttt{--mode unprotected|elantra|fsm|ml} or live UDP control messages (\texttt{SET\_MODE:<mode>} on port \texttt{9998}):
+    \begin{enumerate}
+        \item \texttt{unprotected}: Accepts all incoming ISO-TP frames without validation, exposing the ECU to framing, flow-control, flood, and UDS silence exploits (\texttt{A1}--\texttt{A9}).
+        \item \texttt{elantra}: Replicates the 2021 Hyundai Elantra CN7 stock stack~\cite{Baek2026}, blocking unsolicited Flow Control (\texttt{A1}--\texttt{A3}, \texttt{A7}) and high-rate \texttt{0x050} floods (\texttt{A8}), while remaining vulnerable to oversized 4095-byte First Frames (\texttt{A4}), forged Consecutive Frame sequence numbers (\texttt{A5}), mid-transfer Single Frame overwrites (\texttt{A6}), and zero-day UDS silence (\texttt{A9}).
+        \item \texttt{fsm}: Enforces a deterministic ISO 15765-2 Finite State Machine (\texttt{IDLE}, \texttt{RX\_ACTIVE}, \texttt{TX\_WAIT\_FC}) with \texttt{MAX\_VALID\_PDU\_LEN = 256}, \texttt{MAX\_WFT\_WAIT = 3}, \texttt{STmin} clamping, and non-destructive SN checks, blocking \texttt{A1}--\texttt{A8} in $\sim 1.5\,\mu\text{s}$ while passing syntactically valid \texttt{A9} frames.
+        \item \texttt{ml}: Enforces behavioral anomaly verdicts from \texttt{online\_ml\_ids.py}, dropping frames whose \texttt{HalfSpaceTrees} score meets or exceeds $\tau = 0.62$.
+    \end{enumerate}
+    \item \textbf{Zero-Day \texttt{A9} Silence Behavior:} When an unblocked UDS \texttt{0x28 0x03 0x01} (\textit{DisableRxAndTx}) or \texttt{0x10 0x02} (\textit{ProgrammingSession}) frame is processed in \texttt{unprotected}, \texttt{elantra}, or \texttt{fsm} mode, \texttt{ecu\_node} sets \texttt{g\_ecu\_silenced\_until\_ms = now\_ms() + 3000}, suppressing replies to \texttt{0x19 0x02 0x09} and \texttt{0x22 0xF1 0x90} so the diagnostic scanner times out. Switching modes resets the silence timer immediately.
+    \item \textbf{Persistent Logging \& Telemetry:} Every frame is appended to \texttt{logs/vcan\_capture.csv} (\texttt{timestamp\_ms,mode,can\_id,pci,raw\_hex,iat\_us,bus\_density\_50ms,payload\_entropy,ml\_score,verdict,reason}) and streamed as JSON to UDP \texttt{127.0.0.1:9999}.
+\end{itemize}
+
+\subsection{Diagnostic Scan Tool (\texttt{diag\_scanner.c}) \& Adversary (\texttt{attacker.c})}
+The diagnostic scanner polls the ECU every 800\,ms with a 500\,ms \texttt{RX\_TIMEOUT\_MS} deadline across three UDS transactions: Read DTCs (\texttt{0x19 0x02 0x09} returning \texttt{P0300}, \texttt{P0420}, \texttt{U0100}, \texttt{C0034}), Read VIN (\texttt{0x22 0xF1 0x90} returning \texttt{KMHLN4AJ2MU018492}), and a 18-byte multi-frame Write (\texttt{0x2E 0xF1 0x99}). Each cycle emits structured JSON telemetry with a rolling 10-scan \texttt{uds\_delivery\_pct} and per-DTC \texttt{ACTIVE}/\texttt{TIMEOUT} status.
+
+The adversary binary (\texttt{attacker.c}) accepts \texttt{--scenario <a1..a8|a9\_zeroday|elantra\_demo>} and injects targeted SocketCAN frames. Specifically, \texttt{a9\_zeroday} transmits valid ISO-TP Single Frames (\texttt{03 28 03 01} and \texttt{02 10 02}) padded with high-entropy pseudo-random bytes at irregular 15--45\,ms intervals, bypassing syntactic FSM checks while triggering behavioral anomaly detection.
+
+\section{Unix Domain Socket IPC (\texttt{/tmp/isotp\_ml.sock})}
+To decouple real-time C11 packet handling from Python-based streaming machine learning without sacrificing responsiveness, \texttt{ecu\_node.c} communicates with \texttt{online\_ml\_ids.py} over a local \texttt{AF\_UNIX} stream socket (\texttt{/tmp/isotp\_ml.sock}) using newline-delimited JSON:
+\begin{enumerate}
+    \item On \textbf{every} incoming RX frame—across all four modes (\texttt{unprotected}, \texttt{elantra}, \texttt{fsm}, \texttt{ml})—\texttt{ecu\_node.c} computes the six continuous behavioral features (\texttt{iat\_us}, \texttt{iat\_ratio}, \texttt{bus\_density\_50ms}, \texttt{payload\_entropy}, \texttt{byte\_delta\_norm}, \texttt{id\_switch\_rate}) and queries \texttt{/tmp/isotp\_ml.sock} with a strict 5\,ms \texttt{SO\_RCVTIMEO} fail-safe timeout.
+    \item This background telemetry ensures \texttt{HalfSpaceTrees} warms up live over the first 40 normal frames and continues adapting (\texttt{ACTIVE \& ADAPTING}) even before the operator switches the ECU into \texttt{ACTIVE ML (RIVER)} mode.
+    \item In \texttt{ml} mode, a \texttt{"verdict":"DROP"} response ($\text{score} \ge 0.62$) causes \texttt{ecu\_node} to discard the frame (\texttt{BLOCKED\_BY\_ML}) and withhold \texttt{learn\_one} updates to prevent model poisoning. Control commands (\texttt{ping}, \texttt{reset}, \texttt{warmup}) share the same socket interface.
+\end{enumerate}
+
+\section{OEM Web Dashboard \& 5-Column Frame Analyzer}
+The web backend (\texttt{dashboard\_server.py}) serves the browser dashboard on port \texttt{8080} and maintains \texttt{CURRENT\_MODE} as a Single Source of Truth (never overwritten by incoming UDP telemetry), synchronizing mode state to \texttt{ecu\_node} every 500\,ms via \texttt{SET\_MODE:<mode>} on UDP \texttt{9998}. It computes a rolling 10-poll \texttt{uds\_delivery\_pct}, a 50-frame rolling \texttt{avg\_latency\_us}, and streams state snapshots every 250\,ms over \texttt{/events} (SSE), alongside REST endpoints \texttt{/api/mode}, \texttt{/api/attack}, \texttt{/api/ml/reset}, and \texttt{/api/ml/warmup}.
+
+The frontend (\texttt{templates/index.html}) provides:
+\begin{itemize}
+    \item \textbf{4-Mode Selector \& 4-Step Walkthrough:} Top header buttons (\texttt{UNPROTECTED}, \texttt{ELANTRA STOCK}, \texttt{FSM GUARD}, \texttt{ACTIVE ML (RIVER)}) paired with a 4-step guided evaluation bar and live \texttt{ECU HEALTHY} / \texttt{VEHICLE SICK} diagnostic banners.
+    \item \textbf{Active ML Telemetry:} Live \texttt{Frames Learned} ($n/40$), \texttt{Model State} badge (\texttt{WARMING UP} vs. \texttt{ACTIVE \& ADAPTING}), \texttt{HalfSpaceTrees} anomaly sparkline with $\tau = 0.62$ threshold, and \texttt{Wipe Memory} / \texttt{Warmup Baseline} controls.
+    \item \textbf{5-Column Decoded Frame Analyzer:} Filterable (\texttt{[ ALL FRAMES ]}, \texttt{[ ATTACKS \& BLOCKS ONLY ]}, \texttt{[ PAUSE SCROLL ]}) live trace with wall-clock \texttt{TIME} (\texttt{HH:MM:SS.mmm}), \texttt{SENDER} badge (\texttt{SCANNER (0x7E0)}, \texttt{ELANTRA ECU (0x7E8)}, \texttt{ATTACKER [A4]/[A9]}), \texttt{WHAT HAPPENED (PLAIN ENGLISH)} UDS/ISO-TP translation, \texttt{RAW BYTES (DECODED)}, and \texttt{SECURITY OUTCOME}.
+\end{itemize}
+
+\section{Single-Command Orchestrator (\texttt{start.sh}) and Live Bench Walkthrough}
+To guarantee reproducible demonstrations, \texttt{start.sh} automates the complete startup sequence: (1) verifies or creates \texttt{vcan0}, (2) builds the CMake \texttt{Release} binaries, (3) launches \texttt{online\_ml\_ids.py} and waits for \texttt{/tmp/isotp\_ml.sock}, (4) starts \texttt{ecu\_node --mode unprotected} and \texttt{diag\_scanner}, and (5) launches \texttt{dashboard\_server.py} on \texttt{http://localhost:8080} with a \texttt{SIGINT}/\texttt{SIGTERM}/\texttt{EXIT} trap for clean process teardown.
+
+Figures~\ref{fig:term_startup}--\ref{fig:mode4_ml_blocks} walk through the complete four-mode experimental sequence captured directly from the live \texttt{vcan0} bench.
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{Figures/01_terminal_startup.png}{\setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.6pt}\fbox{\includegraphics[width=0.95\textwidth]{Figures/01_terminal_startup.png}}}{\fbox{\parbox{0.85\textwidth}{\centering Missing Figure: \texttt{Figures/01\_terminal\_startup.png}}}}
+\caption{Single-command \texttt{./start.sh} orchestrator bringing up \texttt{vcan0}, building C11 targets, initializing the River ML daemon, and launching the diagnostic bench.}
+\label{fig:term_startup}
+\end{figure}
+
+As shown in Fig.~\ref{fig:term_startup}, invoking \texttt{./start.sh} brings up the \texttt{vcan0} SocketCAN interface, compiles all C11 targets in Release mode, starts \texttt{online\_ml\_ids.py} until \texttt{/tmp/isotp\_ml.sock} reports ready, and launches \texttt{ecu\_node} (\texttt{--mode unprotected}), \texttt{diag\_scanner}, and the FastAPI dashboard on port \texttt{8080}. Live ECU and ML logs are persisted under \texttt{logs/} while the user opens the browser interface.
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{Figures/02_frame_analyzer_decoded.png}{\setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.6pt}\fbox{\includegraphics[width=0.95\textwidth]{Figures/02_frame_analyzer_decoded.png}}}{\fbox{\parbox{0.85\textwidth}{\centering Missing Figure: \texttt{Figures/02\_frame\_analyzer\_decoded.png}}}}
+\caption{Five-column decoded Frame Analyzer translating raw ISO-TP/UDS hex payloads into plain-English diagnostic and attack events with security outcomes.}
+\label{fig:frame_analyzer}
+\end{figure}
+
+Figure~\ref{fig:frame_analyzer} highlights the five-column Frame Analyzer (\texttt{TIME}, \texttt{SENDER}, \texttt{WHAT HAPPENED (PLAIN ENGLISH)}, \texttt{RAW BYTES (DECODED)}, and \texttt{SECURITY OUTCOME}). Legitimate scanner requests on \texttt{0x7E0} and ECU multi-frame replies on \texttt{0x7E8} are decoded alongside attack injections, with anomalous PCI/UDS bytes bracketed and outcome badges distinguishing \texttt{ALLOWED}, \texttt{EXPLOITED ECU!}, \texttt{BLOCKED BY FSM}, and \texttt{BLOCKED BY ML}.
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{Figures/03_mode1_unprotected_baseline.png}{\setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.6pt}\fbox{\includegraphics[width=0.95\textwidth]{Figures/03_mode1_unprotected_baseline.png}}}{\fbox{\parbox{0.85\textwidth}{\centering Missing Figure: \texttt{Figures/03\_mode1\_unprotected\_baseline.png}}}}
+\caption{Mode 1 (\texttt{UNPROTECTED}) clean baseline: all four DTCs (\texttt{P0300}, \texttt{P0420}, \texttt{U0100}, \texttt{C0034}) read \texttt{ACTIVE} at 100\% UDS delivery while River ML warms up.}
+\label{fig:mode1_baseline}
+\end{figure}
+
+In Fig.~\ref{fig:mode1_baseline}, the bench operates in \texttt{UNPROTECTED} mode with all attacks stopped. The diagnostic banner reports \texttt{ECU HEALTHY}, VIN \texttt{KMHLN4AJ2MU018492} and all four DTCs (\texttt{P0300}, \texttt{P0420}, \texttt{U0100}, \texttt{C0034}) remain \texttt{ACTIVE} at 100.0\% \texttt{Valid UDS Delivery}, the \texttt{HalfSpaceTrees} sparkline stays well below $\tau = 0.62$ as background learning transitions from \texttt{WARMING UP} to \texttt{ACTIVE \& ADAPTING}, and the Frame Analyzer logs \texttt{ALLOWED (Normal Traffic)}.
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{Figures/04_mode1_unprotected_attacked.png}{\setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.6pt}\fbox{\includegraphics[width=0.95\textwidth]{Figures/04_mode1_unprotected_attacked.png}}}{\fbox{\parbox{0.85\textwidth}{\centering Missing Figure: \texttt{Figures/04\_mode1\_unprotected\_attacked.png}}}}
+\caption{Mode 1 (\texttt{UNPROTECTED}) under attack: malformed frames stall the ECU, dropping UDS delivery and triggering the \texttt{VEHICLE SICK} timeout banner.}
+\label{fig:mode1_attacked}
+\end{figure}
+
+Figure~\ref{fig:mode1_attacked} shows \texttt{UNPROTECTED} mode under active attack injection: without protocol or ML validation, malformed frames stall the ISO-TP state machine, causing \texttt{Valid UDS Delivery} to collapse toward 0\%, all four DTCs to flip to \texttt{TIMEOUT} under the red \texttt{VEHICLE SICK} banner, and the Frame Analyzer to flag \texttt{EXPLOITED ECU!} outcomes while the background \texttt{HalfSpaceTrees} sparkline spikes above $\tau = 0.62$.
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{Figures/05_mode2_elantra_stock_blocks_fc.png}{\setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.6pt}\fbox{\includegraphics[width=0.95\textwidth]{Figures/05_mode2_elantra_stock_blocks_fc.png}}}{\fbox{\parbox{0.85\textwidth}{\centering Missing Figure: \texttt{Figures/05\_mode2\_elantra\_stock\_blocks\_fc.png}}}}
+\caption{Mode 2 (\texttt{ELANTRA STOCK}) successfully blocking unsolicited Flow Control injection (\texttt{A1}--\texttt{A3}, \texttt{A7}) via \texttt{BLOCKED\_BY\_ELANTRA\_STACK}.}
+\label{fig:mode2_blocks_fc}
+\end{figure}
+
+In Fig.~\ref{fig:mode2_blocks_fc}, switching to \texttt{ELANTRA STOCK} mode defends against unsolicited Flow Control attacks (\texttt{A1}--\texttt{A3}, \texttt{A7}) and \texttt{0x050} floods (\texttt{A8}). The Frame Analyzer records red \texttt{BLOCKED BY ELANTRA STACK} verdicts on attacker frames while scanner polls for VIN \texttt{KMHLN4AJ2MU018492} and all four \texttt{ACTIVE} DTCs continue uninterrupted at 100\% \texttt{Valid UDS Delivery}.
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{Figures/06_mode2_elantra_stock_fails_a4_a6.png}{\setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.6pt}\fbox{\includegraphics[width=0.95\textwidth]{Figures/06_mode2_elantra_stock_fails_a4_a6.png}}}{\fbox{\parbox{0.85\textwidth}{\centering Missing Figure: \texttt{Figures/06\_mode2\_elantra\_stock\_fails\_a4\_a6.png}}}}
+\caption{Mode 2 (\texttt{ELANTRA STOCK}) failing against \texttt{A4}--\texttt{A6} framing attacks (\texttt{EXPLOITED ECU!}), replicating the 2021 Hyundai Elantra CN7 vulnerability.}
+\label{fig:mode2_fails_a4_a6}
+\end{figure}
+
+Figure~\ref{fig:mode2_fails_a4_a6} demonstrates the exact 2021 Hyundai Elantra CN7 vulnerability in \texttt{ELANTRA STOCK} mode when subjected to framing attacks \texttt{A4}--\texttt{A6}. Because the stock stack trusts 4095-byte First Frames and aborts on forged Consecutive Frame sequence numbers, \texttt{Valid UDS Delivery} plummets, all four DTCs transition to \texttt{TIMEOUT} with the \texttt{VEHICLE SICK} banner, and the Frame Analyzer logs \texttt{EXPLOITED ECU! (Bypassed Elantra Stock)} even as the background ML sparkline detects the behavioral anomaly.
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{Figures/07_mode3_fsm_guard_saves_ecu.png}{\setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.6pt}\fbox{\includegraphics[width=0.95\textwidth]{Figures/07_mode3_fsm_guard_saves_ecu.png}}}{\fbox{\parbox{0.85\textwidth}{\centering Missing Figure: \texttt{Figures/07\_mode3\_fsm\_guard\_saves\_ecu.png}}}}
+\caption{Mode 3 (\texttt{FSM GUARD}) defeating framing and flood attacks (\texttt{A1}--\texttt{A8}) at $\sim 1.5\,\mu\text{s}$ latency and restoring 100\% UDS DTC readout.}
+\label{fig:mode3_fsm_saves}
+\end{figure}
+
+In Fig.~\ref{fig:mode3_fsm_saves}, enabling \texttt{FSM GUARD} enforces strict ISO 15765-2 state transitions, immediately dropping \texttt{A1}--\texttt{A8} framing and flood packets in $\sim 1.5\,\mu\text{s}$. The Frame Analyzer displays \texttt{BLOCKED BY FSM} badges on attack rows, \texttt{Valid UDS Delivery} recovers to 100\%, and all four DTCs return to \texttt{ACTIVE} under the green \texttt{ECU HEALTHY} banner.
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{Figures/08_mode3_fsm_bypassed_by_zeroday.png}{\setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.6pt}\fbox{\includegraphics[width=0.95\textwidth]{Figures/08_mode3_fsm_bypassed_by_zeroday.png}}}{\fbox{\parbox{0.85\textwidth}{\centering Missing Figure: \texttt{Figures/08\_mode3\_fsm\_bypassed\_by\_zeroday.png}}}}
+\caption{Mode 3 (\texttt{FSM GUARD}) bypassed by zero-day \texttt{A9}: syntactically valid UDS \texttt{0x28}/\texttt{0x10} Single Frames silence the ECU (\texttt{BYPASSED\_FSM\_A9}).}
+\label{fig:mode3_fsm_bypassed}
+\end{figure}
+
+Figure~\ref{fig:mode3_fsm_bypassed} exposes the fundamental limitation of purely syntactic protocol guards: when \texttt{A9} injects valid ISO-TP Single Frames carrying UDS \texttt{0x28 0x03 0x01} or \texttt{0x10 0x02}, \texttt{FSM GUARD} passes them as compliant frames (\texttt{EXPLOITED ECU!}). The ECU enters a 3,000\,ms silence state, driving \texttt{Valid UDS Delivery} down, turning DTCs to \texttt{TIMEOUT} (\texttt{VEHICLE SICK}), while the \texttt{HalfSpaceTrees} sparkline simultaneously spikes above $\tau = 0.62$.
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{Figures/09_mode4_active_ml_blocks_zeroday.png}{\setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.6pt}\fbox{\includegraphics[width=0.95\textwidth]{Figures/09_mode4_active_ml_blocks_zeroday.png}}}{\fbox{\parbox{0.85\textwidth}{\centering Missing Figure: \texttt{Figures/09\_mode4\_active_ml_blocks\_zeroday.png}}}}
+\caption{Mode 4 (\texttt{ACTIVE ML}) blocking zero-day \texttt{A9} in real time as \texttt{HalfSpaceTrees} anomaly score spikes above $\tau = 0.62$, recovering all 4 DTCs.}
+\label{fig:mode4_ml_blocks}
+\end{figure}
+
+Finally, Fig.~\ref{fig:mode4_ml_blocks} shows \texttt{ACTIVE ML (RIVER)} neutralizing the ongoing \texttt{A9} attack in real time. Because \texttt{online\_ml\_ids.py} continuously learned normal bus rhythm in the background, switching to \texttt{ml} mode immediately enforces the $\tau = 0.62$ threshold—logging \texttt{BLOCKED BY ML} verdicts in the Frame Analyzer, restoring 100\% \texttt{Valid UDS Delivery} for VIN \texttt{KMHLN4AJ2MU018492}, and bringing all four DTCs back to \texttt{ACTIVE} without poisoning the online model.

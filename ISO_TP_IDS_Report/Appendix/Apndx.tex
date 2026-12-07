@@ -1,0 +1,70 @@
+\chapter{Core Implementation Source Listings}
+\label{chap:appendix}
+
+\section{C11 Deterministic ISO-TP FSM Guard (\texttt{ecu\_node.c})}
+The following C11 excerpt from \texttt{isotp\_ecu\_lab/ecu\_node.c} implements the deterministic ISO 15765-2 First Frame and Consecutive Frame validation for \texttt{FSM Guard}:
+
+\begin{lstlisting}[language=C, caption={Deterministic ISO 15765-2 First Frame and Consecutive Frame Guard (\texttt{ecu\_node.c})}, basicstyle=\ttfamily\scriptsize, breaklines=true, frame=single]
+static void process_rx_ff(int sock, isotp_rx_t *rx,
+                          const struct can_frame *frame, uint64_t t_start_ns) {
+    uint16_t ff_len = (uint16_t)(((frame->data[0] & 0x0FU) << 8) | frame->data[1]);
+    if (g_mode == MODE_FSM) {
+        if (rx->state == RX_ACTIVE) {
+            double lat_us = (double)(now_ns() - t_start_ns) / 1000.0;
+            send_telemetry_udp(frame, "RX", "BLOCKED", "BLOCKED_BY_FSM_A6_RX_LOCKED",
+                               lat_us, g_last_ml_score);
+            return;
+        }
+        if (ff_len > MAX_VALID_PDU_LEN || ff_len < 8) {
+            double lat_us = (double)(now_ns() - t_start_ns) / 1000.0;
+            send_telemetry_udp(frame, "RX", "BLOCKED", "BLOCKED_BY_FSM_A4_FF_LEN",
+                               lat_us, g_last_ml_score);
+            return;
+        }
+    }
+    rx->state = RX_ACTIVE;
+    rx->expected_len = ff_len;
+    rx->received_len = 6;
+    rx->expected_sn = 1;
+    rx->last_activity_ms = now_ms();
+    memcpy(rx->buf, &frame->data[2], 6);
+    send_fc_cts(sock, 0, STMIN_DEFAULT_MS);
+}
+\end{lstlisting}
+
+\section{Streaming Active ML Anomaly Detector (\texttt{online\_ml\_ids.py})}
+The following Python excerpt from \texttt{isotp\_ecu\_lab/online\_ml\_ids.py} implements the \texttt{river} \texttt{MinMaxScaler} + \texttt{HalfSpaceTrees} online scoring and poisoning-free learning loop:
+
+\begin{lstlisting}[language=Python, caption={River Streaming Half-Space Trees Detector (\texttt{online\_ml\_ids.py})}, basicstyle=\ttfamily\scriptsize, breaklines=true, frame=single]
+from river import anomaly, preprocessing
+
+ANOMALY_THRESH = 0.62
+WARMUP_TARGET = 40
+
+scaler = preprocessing.MinMaxScaler()
+hst = anomaly.HalfSpaceTrees(n_trees=15, height=5, window_size=40, seed=42)
+samples_learned = 0
+
+def score_and_update(features: dict) -> dict:
+    global samples_learned
+    if samples_learned < WARMUP_TARGET:
+        scaler.learn_one(features)
+        x_scaled = scaler.transform_one(features)
+        score = float(hst.score_one(x_scaled))
+        hst.learn_one(x_scaled)
+        samples_learned += 1
+        return {"score": round(score, 3), "verdict": "PASS",
+                "learned": samples_learned, "phase": "WARMUP"}
+
+    x_scaled = scaler.transform_one(features)
+    score = float(hst.score_one(x_scaled))
+    if score >= ANOMALY_THRESH:
+        return {"score": round(score, 3), "verdict": "DROP",
+                "learned": samples_learned, "phase": "ACTIVE"}
+
+    scaler.learn_one(features)
+    hst.learn_one(x_scaled)
+    samples_learned += 1
+    return {"score": round(score, 3), "verdict": "PASS",
+            "learned": samples_learned, "phase": "ACTIVE"}
+\end{lstlisting}

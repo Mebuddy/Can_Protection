@@ -1,0 +1,57 @@
+\documentclass[12pt,oneside,a4paper]{book}
+
+\usepackage{rvce_internship}
+\hypersetup{
+  pdftitle={Penetration testing CAN protocol and detection},
+  pdfauthor={Sudhanvar B P (1RV23ET051)}
+}
+\addbibresource{AuxFiles/ProjectBib.bib}
+
+\begin{document}
+
+% Unnumbered Title Page & Departmental Certificate
+\input{FrontMatter/TitlePage}
+\clearpage
+\input{FrontMatter/Certificate}
+\clearpage
+
+% Roman-numbered Front Matter: (i)-(vi)
+\frontmatter
+\pagenumbering{roman}
+\pagestyle{plain}
+
+\input{FrontMatter/IndustryCert}
+\clearpage
+\input{FrontMatter/Acknowledgement}
+\clearpage
+\input{FrontMatter/ExecutiveSummary}
+\clearpage
+
+\tableofcontents
+\clearpage
+\addcontentsline{toc}{chapter}{\listfigurename}
+\listoffigures
+\clearpage
+\addcontentsline{toc}{chapter}{\listtablename}
+\listoftables
+\clearpage
+
+% Arabic-numbered Main Body: 1 onwards
+\mainmatter
+\pagestyle{fancy}
+
+\include{Chapters/ch1_org}
+\include{Chapters/ch2_dept}
+\include{Chapters/ch3_tasks}
+\include{Chapters/ch4_reflections}
+
+\clearpage
+\addcontentsline{toc}{chapter}{References}
+\sloppy
+\printbibliography[title={References}]
+\fussy
+
+\appendix
+\include{Annexures/annexures}
+
+\end{document}

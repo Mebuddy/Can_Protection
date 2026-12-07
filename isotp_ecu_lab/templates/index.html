@@ -15,6 +15,7 @@
     --green: #22c55e;
     --red: #ef4444;
     --amber: #f59e0b;
+    --teal: #14b8a6;
     --mono: "Cascadia Code", "Fira Code", "Consolas", monospace;
     --sans: "Segoe UI", system-ui, -apple-system, sans-serif;
   }
@@ -55,7 +56,7 @@
   }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
   .dot.up { background: var(--green); box-shadow: 0 0 8px var(--green); }
-  .mode-group { display: flex; gap: 6px; }
+  .mode-group { display: flex; gap: 6px; flex-wrap: wrap; }
   .mode-btn {
     font-family: var(--mono);
     font-size: 12px;
@@ -68,9 +69,57 @@
     cursor: pointer;
     transition: all 0.15s;
   }
-  .mode-btn.active[data-mode="vulnerable"] { background: rgba(239,68,68,0.18); border-color: var(--red); color: #fca5a5; }
-  .mode-btn.active[data-mode="protocol"] { background: rgba(56,189,248,0.18); border-color: var(--accent); color: #7dd3fc; }
+  .mode-btn:hover { border-color: var(--steel); color: var(--text); }
+  .mode-btn.active[data-mode="unprotected"] { background: rgba(239,68,68,0.18); border-color: var(--red); color: #fca5a5; }
+  .mode-btn.active[data-mode="elantra"] { background: rgba(245,158,11,0.18); border-color: var(--amber); color: #fcd34d; }
+  .mode-btn.active[data-mode="fsm"] { background: rgba(56,189,248,0.18); border-color: var(--accent); color: #7dd3fc; }
   .mode-btn.active[data-mode="ml"] { background: rgba(34,197,94,0.18); border-color: var(--green); color: #86efac; }
+
+  .demo-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+  @media (max-width: 1100px) { .demo-bar { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 720px) { .demo-bar { grid-template-columns: 1fr; } }
+  .demo-step {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-left: 3px solid var(--panel-border);
+    border-radius: 6px;
+    padding: 10px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .demo-step.step-1 { border-left-color: var(--accent); }
+  .demo-step.step-2 { border-left-color: var(--amber); }
+  .demo-step.step-3 { border-left-color: var(--red); }
+  .demo-step.step-4 { border-left-color: var(--green); }
+  .demo-step.active { background: #1c2632; border-color: var(--accent); }
+  .demo-step.step-2.active { border-color: var(--amber); }
+  .demo-step.step-3.active { border-color: var(--red); }
+  .demo-step.step-4.active { border-color: var(--green); }
+  .demo-step-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+  }
+  .demo-step.step-1 .demo-step-title { color: #7dd3fc; }
+  .demo-step.step-2 .demo-step-title { color: #fcd34d; }
+  .demo-step.step-3 .demo-step-title { color: #fca5a5; }
+  .demo-step.step-4 .demo-step-title { color: #86efac; }
+  .demo-step-desc { font-size: 12px; color: var(--steel); line-height: 1.4; }
+  .demo-step code {
+    font-family: var(--mono);
+    font-size: 11px;
+    background: #111820;
+    padding: 1px 5px;
+    border-radius: 3px;
+    color: var(--text);
+  }
 
   .grid {
     display: grid;
@@ -99,6 +148,8 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
   }
   .vin-box {
     font-family: var(--mono);
@@ -114,7 +165,7 @@
     font-family: var(--mono);
     font-size: 12px;
     font-weight: 700;
-    padding: 6px 10px;
+    padding: 7px 10px;
     border-radius: 4px;
     text-align: center;
   }
@@ -122,10 +173,10 @@
   .dtc-banner.fail { background: rgba(239,68,68,0.18); border: 1px solid var(--red); color: #fca5a5; }
 
   table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12px; }
-  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #222d38; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid #222d38; vertical-align: middle; }
   th { color: var(--steel); font-weight: 600; font-size: 11px; text-transform: uppercase; }
-  .dtc-row.concealed td { color: var(--red); opacity: 0.85; }
-  .dtc-row.healthy td:last-child { color: var(--green); }
+  .dtc-row.concealed td { color: var(--red); opacity: 0.9; }
+  .dtc-row.healthy td:last-child { color: var(--green); font-weight: 700; }
 
   .metrics-grid {
     display: grid;
@@ -140,6 +191,35 @@
   }
   .metric-label { font-size: 11px; color: var(--steel); text-transform: uppercase; }
   .metric-val { font-family: var(--mono); font-size: 20px; font-weight: 700; margin-top: 4px; color: var(--accent); }
+
+  .ml-telemetry-bar {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .ml-stat-box {
+    background: #111820;
+    border: 1px solid var(--panel-border);
+    border-radius: 4px;
+    padding: 8px 10px;
+  }
+  .ml-stat-val { font-family: var(--mono); font-size: 13px; font-weight: 700; margin-top: 3px; color: var(--text); }
+  .ml-status-badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 4px;
+    border: 1px solid var(--amber);
+    background: rgba(245, 158, 11, 0.14);
+    color: #fcd34d;
+    display: inline-block;
+  }
+  .ml-status-badge.active {
+    border-color: var(--green);
+    background: rgba(34, 197, 94, 0.14);
+    color: #86efac;
+  }
 
   .attack-bar { display: flex; flex-wrap: wrap; gap: 6px; }
   .atk-btn {
@@ -156,16 +236,68 @@
   .atk-btn.demo { border-color: var(--accent); color: var(--accent); }
   .atk-btn.stop { border-color: var(--red); color: #fca5a5; }
 
+  .trace-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .filter-btn {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 4px;
+    border: 1px solid var(--panel-border);
+    background: #111820;
+    color: var(--steel);
+    cursor: pointer;
+  }
+  .filter-btn.active {
+    background: rgba(56, 189, 248, 0.16);
+    border-color: var(--accent);
+    color: #7dd3fc;
+  }
+  .filter-btn.paused {
+    background: rgba(245, 158, 11, 0.18);
+    border-color: var(--amber);
+    color: #fcd34d;
+  }
+
   .trace-wrap {
-    max-height: 280px;
+    max-height: 340px;
     overflow-y: auto;
     border: 1px solid var(--panel-border);
     border-radius: 4px;
     background: #0b1015;
   }
-  .act-ALLOW { color: var(--green); font-weight: 600; }
-  .act-BLOCK { color: var(--red); font-weight: 600; }
-  .act-INFO { color: var(--amber); }
+  .trace-wrap thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #141c24;
+    border-bottom: 1px solid var(--panel-border);
+  }
+  .sender-badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 4px;
+    display: inline-block;
+    white-space: nowrap;
+  }
+  .sender-scanner { background: rgba(56,189,248,0.16); border: 1px solid #38bdf8; color: #7dd3fc; }
+  .sender-ecu { background: rgba(20,184,166,0.16); border: 1px solid #14b8a6; color: #5eead4; }
+  .sender-attacker { background: rgba(239,68,68,0.18); border: 1px solid #ef4444; color: #fca5a5; }
+
+  .raw-bracket { color: #fca5a5; font-weight: 700; }
+  .row-allow { background: rgba(34, 197, 94, 0.04); }
+  .row-drop { background: rgba(239, 68, 68, 0.14); }
+  .row-vuln { background: rgba(245, 158, 11, 0.15); }
+  .outcome-allow { color: var(--green); font-weight: 600; }
+  .outcome-block { color: #fca5a5; font-weight: 700; }
+  .outcome-exploit { color: #fcd34d; font-weight: 700; }
 </style>
 </head>
 <body>
@@ -178,11 +310,31 @@
       </div>
     </div>
     <div class="mode-group">
-      <button class="mode-btn active" data-mode="vulnerable" onclick="setMode('vulnerable')">VULNERABLE</button>
-      <button class="mode-btn" data-mode="protocol" onclick="setMode('protocol')">STATEFUL PROTOCOL</button>
-      <button class="mode-btn" data-mode="ml" onclick="setMode('ml')">ONLINE ML (RIVER)</button>
+      <button class="mode-btn active" data-mode="unprotected" onclick="selectMode('unprotected')">UNPROTECTED</button>
+      <button class="mode-btn" data-mode="elantra" onclick="selectMode('elantra')">ELANTRA STOCK</button>
+      <button class="mode-btn" data-mode="fsm" onclick="selectMode('fsm')">FSM GUARD</button>
+      <button class="mode-btn" data-mode="ml" onclick="selectMode('ml')">ACTIVE ML (RIVER)</button>
     </div>
   </header>
+
+  <section class="demo-bar" aria-label="Evaluator Guided Demo Bar">
+    <div id="demo-step-1" class="demo-step step-1 active">
+      <div class="demo-step-title">STEP 1: Baseline</div>
+      <div class="demo-step-desc"><code>Stop</code> attack &rarr; All 4 DTCs green; Active ML learns normal rhythm in background.</div>
+    </div>
+    <div id="demo-step-2" class="demo-step step-2">
+      <div class="demo-step-title">STEP 2: Elantra Stock vs Framing</div>
+      <div class="demo-step-desc"><code>ELANTRA STOCK</code> blocks <code>A1</code>–<code>A3</code>/<code>A7</code>/<code>A8</code>, but <code>A4</code>/<code>A5</code>/<code>A6</code> still stall ECU!</div>
+    </div>
+    <div id="demo-step-3" class="demo-step step-3">
+      <div class="demo-step-title">STEP 3: FSM Guard vs Zero-Day A9</div>
+      <div class="demo-step-desc"><code>FSM GUARD</code> blocks <code>A1</code>–<code>A8</code> in <code>1.5 &mu;s</code>, but <code>A9</code> bypasses FSM &amp; silences ECU!</div>
+    </div>
+    <div id="demo-step-4" class="demo-step step-4">
+      <div class="demo-step-title">STEP 4: Active ML Saves the Car</div>
+      <div class="demo-step-desc">Switch to <code>ACTIVE ML (RIVER)</code> &rarr; Score spikes <code>&ge; 0.62</code>, <code>A9</code> is blocked, all 4 DTCs recover!</div>
+    </div>
+  </section>
 
   <div class="grid">
     <section class="card">
@@ -194,7 +346,7 @@
         <span style="color:var(--steel)">VIN (0xF190)</span>
         <span id="vin-val">KMHLN4AJ2PU041928</span>
       </div>
-      <div id="dtc-banner" class="dtc-banner ok">DIAGNOSTIC LINK NOMINAL — 4 DTCs READ</div>
+      <div id="dtc-banner" class="dtc-banner ok">ECU HEALTHY — ALL 4 DIAGNOSTIC FAULT CODES READ SUCCESSFULLY</div>
       <table>
         <thead>
           <tr><th>Code</th><th>Description</th><th>Status</th></tr>
@@ -226,15 +378,28 @@
           <div id="m-lat" class="metric-val">0.0 us</div>
         </div>
       </div>
-      <div class="card-title" style="margin-top:4px;border-bottom:none;padding-bottom:0">
-        <span>HalfSpaceTrees Anomaly Score (0.00 - 1.00)</span>
-        <span id="ml-score-lbl" style="font-family:var(--mono);color:var(--accent)">0.000 (thresh 0.72)</span>
+
+      <div class="ml-telemetry-bar">
+        <div class="ml-stat-box">
+          <div class="metric-label">Frames Learned</div>
+          <div id="ml-learned-val" class="ml-stat-val">0 / 40</div>
+        </div>
+        <div class="ml-stat-box">
+          <div class="metric-label">Model State</div>
+          <div style="margin-top:4px"><span id="ml-state-badge" class="ml-status-badge">WARMING UP</span></div>
+        </div>
+        <div class="ml-stat-box">
+          <div class="metric-label">Live Anomaly Score</div>
+          <div id="ml-score-lbl" class="ml-stat-val" style="color:var(--accent)">0.000 (thresh 0.62)</div>
+        </div>
       </div>
+
       <svg id="sparkline" viewBox="0 0 400 70" style="width:100%;height:70px;background:#0b1015;border:1px solid var(--panel-border);border-radius:4px;">
-        <line x1="0" y1="19.6" x2="400" y2="19.6" stroke="#ef4444" stroke-width="1" stroke-dasharray="4 3" />
+        <line id="spark-thresh" x1="0" y1="26.6" x2="400" y2="26.6" stroke="#ef4444" stroke-width="1" stroke-dasharray="4 3" />
         <polyline id="spark-poly" fill="none" stroke="#38bdf8" stroke-width="2" points="" />
       </svg>
-      <div class="card-title" style="margin-top:4px;border-bottom:none;padding-bottom:0">Attack Launcher</div>
+
+      <div class="card-title" style="margin-top:4px;border-bottom:none;padding-bottom:0">Attack Launcher &amp; ML Controls</div>
       <div class="attack-bar">
         <button class="atk-btn" onclick="launchAttack('a1')">A1</button>
         <button class="atk-btn" onclick="launchAttack('a2')">A2</button>
@@ -246,7 +411,8 @@
         <button class="atk-btn" onclick="launchAttack('a8')">A8</button>
         <button class="atk-btn" style="border-color:var(--red);color:#fca5a5" onclick="launchAttack('a9_zeroday')">Launch Unseen Zero-Day (A9)</button>
         <button class="atk-btn demo" onclick="launchAttack('elantra_demo')">Elantra Demo</button>
-        <button class="atk-btn" style="border-color:var(--green);color:#86efac" onclick="resetBaseline()">Reset / Re-Learn Baseline</button>
+        <button class="atk-btn" style="border-color:var(--amber);color:#fcd34d" onclick="resetBaseline()">Wipe Memory (Reset Model)</button>
+        <button class="atk-btn" style="border-color:var(--accent);color:#7dd3fc" onclick="warmupBaseline()">Warmup Baseline</button>
         <button class="atk-btn stop" onclick="launchAttack('stop')">Stop</button>
       </div>
     </section>
@@ -254,13 +420,24 @@
 
   <section class="card">
     <div class="card-title">
-      <span>CANalyzer Frame Trace (UDP 9999)</span>
-      <span id="frame-count" style="font-family:var(--mono)">0 frames</span>
+      <span>Live Frame Analyzer (UDP 9999)</span>
+      <div class="trace-controls">
+        <button id="flt-all" class="filter-btn active" onclick="setFilter('all')">[ ALL FRAMES ]</button>
+        <button id="flt-atk" class="filter-btn" onclick="setFilter('attacks')">[ ATTACKS &amp; BLOCKS ONLY ]</button>
+        <button id="flt-pause" class="filter-btn" onclick="togglePause()">[ PAUSE SCROLL ]</button>
+        <span id="frame-count" style="font-family:var(--mono);margin-left:6px">0 frames</span>
+      </div>
     </div>
     <div class="trace-wrap">
       <table>
         <thead>
-          <tr><th>Time</th><th>ID</th><th>PCI</th><th>Bytes</th><th>Anomaly Score</th><th>Verdict</th></tr>
+          <tr>
+            <th>TIME</th>
+            <th>SENDER</th>
+            <th>WHAT HAPPENED (PLAIN ENGLISH)</th>
+            <th>RAW BYTES (DECODED)</th>
+            <th>SECURITY OUTCOME</th>
+          </tr>
         </thead>
         <tbody id="trace-body"></tbody>
       </table>
@@ -268,7 +445,32 @@
   </section>
 
 <script>
-  async function setMode(mode) {
+  const DEFAULT_DTCS = [
+    { code: 'P0300', desc: 'Random/Multiple Cylinder Misfire', status: 'ACTIVE' },
+    { code: 'P0420', desc: 'Catalyst System Efficiency Below Threshold', status: 'ACTIVE' },
+    { code: 'U0100', desc: 'Lost Communication With ECM/PCM', status: 'ACTIVE' },
+    { code: 'C0034', desc: 'Right Front Wheel Speed Sensor Circuit', status: 'ACTIVE' }
+  ];
+
+  let selectedMode = 'unprotected';
+  let traceFilter = 'all';
+  let tracePaused = false;
+  let lastFrames = [];
+  let lastThreshold = 0.62;
+
+  function esc(val) {
+    return String(val ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  async function selectMode(mode) {
+    selectedMode = mode;
+    document.querySelectorAll('.mode-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.mode === selectedMode);
+    });
     await fetch('/api/mode', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
@@ -288,6 +490,167 @@
     await fetch('/api/ml/reset', { method: 'POST' });
   }
 
+  async function warmupBaseline() {
+    await fetch('/api/ml/warmup', { method: 'POST' });
+  }
+
+  function setFilter(mode) {
+    traceFilter = mode;
+    document.getElementById('flt-all').classList.toggle('active', mode === 'all');
+    document.getElementById('flt-atk').classList.toggle('active', mode === 'attacks');
+    renderFrames(lastFrames, lastThreshold);
+  }
+
+  function togglePause() {
+    tracePaused = !tracePaused;
+    const btn = document.getElementById('flt-pause');
+    btn.classList.toggle('paused', tracePaused);
+    btn.textContent = tracePaused ? '[ RESUME SCROLL ]' : '[ PAUSE SCROLL ]';
+    if (!tracePaused) {
+      renderFrames(lastFrames, lastThreshold);
+    }
+  }
+
+  function detectAttackTag(f, hex, reason, verdict) {
+    const r = reason.toUpperCase();
+    const id = String(f.can_id || f.id || '').toUpperCase();
+    const act = String(f.active_attack || '').toUpperCase();
+    if (hex.startsWith('1F FF') || r.includes('A4') || r.includes('4095')) return 'A4';
+    if (hex.startsWith('25 DE AD') || r.includes('A5') || r.includes('WRONG_SN')) return 'A5';
+    if (r.includes('A6') || r.includes('OVERWRITE') || r.includes('MID_RX')) return 'A6';
+    if (hex.startsWith('03 28 03 01') || hex.startsWith('02 10 02') || hex.startsWith('03 10 02') || r.includes('A9')) return 'A9';
+    if (id === '0X050' || r.includes('A8') || r.includes('FLOOD')) return 'A8';
+    if (r.includes('A1')) return 'A1';
+    if (r.includes('A2')) return 'A2';
+    if (r.includes('A3')) return 'A3';
+    if (r.includes('A7')) return 'A7';
+    if (verdict.includes('BLOCK') || verdict.includes('DROP') || verdict.includes('EXPLOIT') || verdict.includes('VULN') || r.includes('BYPASS')) {
+      if (act && act !== 'NONE' && act !== 'STOP') return act.replace('_ZERODAY', '').replace('ELANTRA_DEMO', 'DEMO');
+      return 'ATTACK';
+    }
+    return null;
+  }
+
+  function classifyFrame(f, thresh) {
+    const canId = String(f.can_id || f.id || '0x7E0').toUpperCase();
+    const pci = String(f.frame_type || f.pci || f.type || 'SF').toUpperCase();
+    const hex = String(f.raw_hex ?? f.bytes ?? f.data ?? '').trim().toUpperCase();
+    const reason = String(f.reason ?? '').trim();
+    const verdict = String(f.verdict || f.action || 'ALLOW').toUpperCase();
+    const score = Number(f.ml_score ?? f.anomaly_score ?? 0);
+
+    const atkTag = detectAttackTag(f, hex, reason, verdict);
+    const isBlocked = verdict.includes('BLOCK') || verdict.includes('DROP');
+    const isExploited = verdict.includes('EXPLOIT') || verdict.includes('VULN') || verdict === 'PASS' && atkTag !== null;
+    const isAttack = Boolean(atkTag) || isBlocked || isExploited;
+
+    let senderHtml = '';
+    if (isAttack) {
+      senderHtml = `<span class="sender-badge sender-attacker">ATTACKER [${esc(atkTag || 'ATK')}]</span>`;
+    } else if (canId === '0X7E8') {
+      senderHtml = `<span class="sender-badge sender-ecu">ELANTRA ECU (0x7E8)</span>`;
+    } else {
+      senderHtml = `<span class="sender-badge sender-scanner">SCANNER (${esc(canId)})</span>`;
+    }
+
+    let plain = '';
+    if (atkTag === 'A4' || hex.startsWith('1F FF')) {
+      plain = 'ATTACK A4 -> "Spoofed 4095-byte length header to freeze ECU buffer"';
+    } else if (atkTag === 'A5' || hex.startsWith('25 DE AD')) {
+      plain = 'ATTACK A5 -> "Injected fake Sequence #5 (expected #2) to abort transfer"';
+    } else if (atkTag === 'A6') {
+      plain = 'ATTACK A6 -> "Injected rogue Single Frame mid-transfer to overwrite session"';
+    } else if (atkTag === 'A9' || hex.startsWith('03 28 03 01') || hex.startsWith('02 10 02') || hex.startsWith('03 10 02')) {
+      plain = 'ZERO-DAY A9 -> "Valid ISO-TP frame carrying hidden UDS 0x28 Silence Command"';
+    } else if (atkTag === 'A8' || canId === '0X050') {
+      plain = 'ATTACK A8 -> "High-rate CAN bus flood (ID 0x050) to starve ECU"';
+    } else if (atkTag && ['A1', 'A2', 'A3', 'A7'].includes(atkTag)) {
+      plain = `ATTACK ${atkTag} -> "Spoofed Flow Control frame to hijack/stall TX"`;
+    } else if (hex.startsWith('03 19 02')) {
+      plain = 'Scanner -> "Read Active Fault Codes (UDS 0x19)"';
+    } else if (hex.startsWith('03 22 F1 90')) {
+      plain = 'Scanner -> "Read Vehicle Identification Number (UDS 0x22)"';
+    } else if (hex.startsWith('03 10 01') || hex.startsWith('03 10 03')) {
+      plain = 'Scanner -> "Open Diagnostic Session (UDS 0x10)"';
+    } else if (hex.startsWith('02 3E')) {
+      plain = 'Scanner -> "TesterPresent Keep-Alive (UDS 0x3E)"';
+    } else if (canId === '0X7E8' && hex.startsWith('10 ') && hex.includes('59 02')) {
+      plain = 'ECU -> "Sending 4 Fault Codes (Packet 1 of 3)"';
+    } else if (canId === '0X7E8' && hex.startsWith('10 ') && hex.includes('62 F1 90')) {
+      plain = 'ECU -> "Sending VIN Data (Packet 1 of 3)"';
+    } else if (hex.startsWith('30 ')) {
+      plain = `${canId === '0X7E8' ? 'ECU' : 'Scanner'} -> "Flow Control: Clear To Send (CTS)"`;
+    } else if (canId === '0X7E8' && pci === 'CF') {
+      plain = 'ECU -> "Sending Multi-Frame Payload (Consecutive Frame)"';
+    } else if (canId === '0X7E8' && /^0[1-7]\s+(59|62|50)\b/.test(hex)) {
+      plain = 'ECU -> "UDS Positive Diagnostic Response"';
+    } else if (isAttack) {
+      plain = `ATTACK -> "${esc(reason || 'Malformed / Unauthorized ISO-TP Frame')}"`;
+    } else {
+      plain = `${canId === '0X7E8' ? 'ECU' : 'Scanner'} -> "ISO-TP ${pci} Diagnostic Frame"`;
+    }
+
+    const parts = hex ? hex.split(/\s+/) : [];
+    let rawHtml = '';
+    if (hex.startsWith('1F FF') && parts.length >= 2) {
+      rawHtml = `${esc(pci)} <span class="raw-bracket">[${esc(parts[0])} ${esc(parts[1])}]</span> ${esc(parts.slice(2).join(' '))}`;
+    } else if ((atkTag === 'A5' || hex.startsWith('25 DE AD')) && parts.length >= 1) {
+      rawHtml = `${esc(pci)} <span class="raw-bracket">[${esc(parts[0])}]</span> ${esc(parts.slice(1).join(' '))}`;
+    } else if (atkTag === 'A9' && parts.length >= 4) {
+      rawHtml = `${esc(pci)} <span class="raw-bracket">[${esc(parts.slice(0, 4).join(' '))}]</span> ${esc(parts.slice(4).join(' '))}`;
+    } else {
+      rawHtml = `${esc(pci)} | ${esc(hex || '-')}`;
+    }
+
+    let outcomeHtml = '';
+    let rowCls = 'row-allow';
+    const rUp = reason.toUpperCase();
+    if (isBlocked) {
+      rowCls = 'row-drop';
+      if (rUp.includes('ML')) {
+        outcomeHtml = `<span class="outcome-block">&#x1F6E1;&#xFE0F; BLOCKED BY ML (Score ${score.toFixed(2)} &ge; ${thresh.toFixed(2)})</span>`;
+      } else if (rUp.includes('ELANTRA')) {
+        outcomeHtml = `<span class="outcome-block">&#x1F6E1;&#xFE0F; BLOCKED BY ELANTRA STACK</span>`;
+      } else if (rUp.includes('FSM')) {
+        const detail = reason.replace(/^BLOCKED_BY_FSM_?/i, '').replace(/_/g, ' ').trim();
+        outcomeHtml = `<span class="outcome-block">&#x1F6E1;&#xFE0F; BLOCKED BY FSM${detail ? ` (${esc(detail)})` : ''}</span>`;
+      } else {
+        outcomeHtml = `<span class="outcome-block">&#x1F6E1;&#xFE0F; BLOCKED (${esc(reason || verdict)})</span>`;
+      }
+    } else if (isExploited) {
+      rowCls = 'row-vuln';
+      if (rUp.includes('ELANTRA')) {
+        outcomeHtml = `<span class="outcome-exploit">&#x26A0;&#xFE0F; EXPLOITED ECU! (Bypassed Elantra Stock)</span>`;
+      } else if (rUp.includes('FSM')) {
+        outcomeHtml = `<span class="outcome-exploit">&#x26A0;&#xFE0F; EXPLOITED ECU! (Bypassed FSM Guard)</span>`;
+      } else {
+        outcomeHtml = `<span class="outcome-exploit">&#x26A0;&#xFE0F; EXPLOITED ECU!</span>`;
+      }
+    } else {
+      outcomeHtml = `<span class="outcome-allow">ALLOWED (Normal Traffic)</span>`;
+    }
+
+    return { isAttack, rowCls, senderHtml, plain, rawHtml, outcomeHtml };
+  }
+
+  function renderFrames(frames, thresh) {
+    const decorated = frames.map(f => ({ f, info: classifyFrame(f, thresh) }));
+    const visible = traceFilter === 'attacks'
+      ? decorated.filter(x => x.info.isAttack)
+      : decorated;
+
+    document.getElementById('frame-count').textContent = `${visible.length} / ${frames.length} frames`;
+    document.getElementById('trace-body').innerHTML = visible.map(({ f, info }) => `
+      <tr class="${info.rowCls}">
+        <td>${esc(f.time ?? f.time_ms ?? '-')}</td>
+        <td>${info.senderHtml}</td>
+        <td>${esc(info.plain)}</td>
+        <td>${info.rawHtml}</td>
+        <td>${info.outcomeHtml}</td>
+      </tr>
+    `).join('');
+  }
+
   const es = new EventSource('/events');
   es.onmessage = (ev) => {
     const d = JSON.parse(ev.data);
@@ -297,46 +660,98 @@
     dot.className = d.vcan_up ? 'dot up' : 'dot';
     vtxt.textContent = d.vcan_up ? 'vcan0: UP' : 'vcan0: DOWN';
 
-    document.querySelectorAll('.mode-btn').forEach(b => {
-      b.classList.toggle('active', b.dataset.mode === d.mode);
-    });
+    // Do NOT overwrite active mode button highlight from SSE telemetry (prevents flicker).
+    const underAtk = Boolean(d.under_attack || d.active_attack);
+    const atkName = String(d.active_attack || '').toLowerCase();
+    const isA9 = atkName.includes('a9');
+    document.getElementById('demo-step-1').classList.toggle('active', !underAtk);
+    document.getElementById('demo-step-2').classList.toggle('active', underAtk && (selectedMode === 'unprotected' || selectedMode === 'elantra'));
+    document.getElementById('demo-step-3').classList.toggle('active', underAtk && isA9 && selectedMode === 'fsm');
+    document.getElementById('demo-step-4').classList.toggle('active', underAtk && selectedMode === 'ml');
 
     document.getElementById('vin-val').textContent = d.vin || 'N/A';
 
-    const concealed = (d.mode === 'vulnerable' && d.under_attack);
+    const dtcList = Array.isArray(d.dtcs) && d.dtcs.length > 0 ? d.dtcs : DEFAULT_DTCS;
+    const anyDtcTimeout = dtcList.some(r => String(r?.status || '').toUpperCase() === 'TIMEOUT');
+    const scanHealthy = (d.ecu_healthy !== false) && (d.scan_ok !== false) && !anyDtcTimeout;
+    const sickMode = (selectedMode === 'unprotected' || selectedMode === 'elantra' || selectedMode === 'fsm');
+    const compromised = !scanHealthy && sickMode;
+
     const banner = document.getElementById('dtc-banner');
     const scanStatus = document.getElementById('scan-status');
-    if (concealed) {
+    if (compromised) {
       banner.className = 'dtc-banner fail';
-      banner.textContent = 'DTCs CONCEALED / DIAGNOSTIC TIMEOUT';
+      if (selectedMode === 'fsm') {
+        banner.textContent = 'VEHICLE SICK (ZERO-DAY A9 BYPASSED FSM GUARD) — ECU STALLED & CONCEALED FAULTS';
+      } else if (selectedMode === 'elantra') {
+        banner.textContent = 'VEHICLE SICK (ELANTRA STOCK EXPLOITED) — ATTACK STALLED ECU & CONCEALED FAULTS';
+      } else {
+        banner.textContent = 'VEHICLE SICK (UNPROTECTED ECU) — ATTACK STALLED ECU & CONCEALED FAULTS';
+      }
       scanStatus.textContent = 'TIMEOUT';
       scanStatus.style.color = 'var(--red)';
+    } else if (!scanHealthy) {
+      banner.className = 'dtc-banner fail';
+      banner.textContent = 'VEHICLE SICK — DIAGNOSTIC TIMEOUT (RECOVERING...)';
+      scanStatus.textContent = 'TIMEOUT';
+      scanStatus.style.color = 'var(--amber)';
     } else {
       banner.className = 'dtc-banner ok';
-      banner.textContent = 'DIAGNOSTIC LINK NOMINAL — 4 DTCs READ';
+      banner.textContent = 'ECU HEALTHY — ALL 4 DIAGNOSTIC FAULT CODES READ SUCCESSFULLY';
       scanStatus.textContent = 'SESSION ACTIVE';
       scanStatus.style.color = 'var(--green)';
     }
 
     const dtcBody = document.getElementById('dtc-body');
-    dtcBody.innerHTML = (d.dtcs || []).map(r => `
-      <tr class="dtc-row ${concealed ? 'concealed' : 'healthy'}">
-        <td>${r.code}</td>
-        <td>${concealed ? '---' : r.desc}</td>
-        <td>${concealed ? 'TIMEOUT' : r.status}</td>
-      </tr>
-    `).join('');
+    dtcBody.innerHTML = dtcList.slice(0, 4).map((r, idx) => {
+      const fb = DEFAULT_DTCS[idx] || { code: '---', desc: 'Unknown DTC', status: 'ACTIVE' };
+      const code = r?.code || fb.code;
+      const desc = r?.desc || fb.desc;
+      const rawStatus = String(r?.status || (!scanHealthy ? 'TIMEOUT' : 'ACTIVE')).toUpperCase();
+      const status = (!scanHealthy || rawStatus === 'TIMEOUT') ? 'TIMEOUT' : 'ACTIVE';
+      const isTimeout = status === 'TIMEOUT';
+      return `
+        <tr class="dtc-row ${isTimeout ? 'concealed' : 'healthy'}">
+          <td>${esc(code)}</td>
+          <td>${esc(desc)}</td>
+          <td>${esc(status)}</td>
+        </tr>
+      `;
+    }).join('');
 
     const m = d.metrics || {};
-    document.getElementById('m-uds').textContent = `${Number(m.uds_delivery_pct ?? 100).toFixed(1)}%`;
+    const udsPct = Number(m.uds_delivery_pct ?? 100);
+    const udsEl = document.getElementById('m-uds');
+    udsEl.textContent = `${udsPct.toFixed(1)}%`;
+    udsEl.style.color = udsPct >= 90 ? 'var(--green)' : (udsPct >= 50 ? 'var(--amber)' : 'var(--red)');
+
     document.getElementById('m-blocked').textContent = m.blocked_attacks ?? 0;
     document.getElementById('m-fp').textContent = m.false_positives ?? 0;
     document.getElementById('m-lat').textContent = `${Number(m.avg_latency_us ?? 0).toFixed(1)} us`;
-    document.getElementById('active-attack-lbl').textContent = d.active_attack ? `ACTIVE: ${d.active_attack.toUpperCase()}` : 'IDLE';
+    document.getElementById('active-attack-lbl').textContent = d.active_attack ? `ACTIVE: ${String(d.active_attack).toUpperCase()}` : 'IDLE';
+
+    const thresh = Number(m.threshold ?? 0.62);
+    lastThreshold = thresh;
+    const learned = Number(d.model_samples_learned ?? m.model_samples_learned ?? 0);
+    const warmupTarget = Number(d.warmup_target ?? m.warmup_target ?? 40);
+    const mlPhase = String(d.ml_phase ?? m.ml_phase ?? (learned >= warmupTarget ? 'ACTIVE' : 'WARMUP')).toUpperCase();
+    const modelState = String(d.model_state ?? m.model_state ?? (mlPhase === 'ACTIVE' ? 'ACTIVE & ADAPTING' : 'WARMING UP'));
+
+    document.getElementById('ml-learned-val').textContent = `${learned} / ${warmupTarget}`;
+    const stateBadge = document.getElementById('ml-state-badge');
+    stateBadge.textContent = modelState;
+    stateBadge.classList.toggle('active', mlPhase === 'ACTIVE');
+
+    const threshY = (70 - Math.max(0, Math.min(1, thresh)) * 70).toFixed(1);
+    const threshLine = document.getElementById('spark-thresh');
+    if (threshLine) {
+      threshLine.setAttribute('y1', threshY);
+      threshLine.setAttribute('y2', threshY);
+    }
 
     const scores = d.ml_scores || [];
     const lastScore = Number(m.anomaly_score ?? (scores.length ? scores[scores.length - 1] : 0));
-    document.getElementById('ml-score-lbl').textContent = `${lastScore.toFixed(3)} (thresh 0.72)`;
+    document.getElementById('ml-score-lbl').textContent = `${lastScore.toFixed(3)} (thresh ${thresh.toFixed(2)})`;
     const poly = document.getElementById('spark-poly');
     if (scores.length > 0) {
       const pts = scores.map((s, i) => {
@@ -345,28 +760,15 @@
         return `${x.toFixed(1)},${y.toFixed(1)}`;
       }).join(' ');
       poly.setAttribute('points', pts);
-      poly.setAttribute('stroke', lastScore >= 0.72 ? '#ef4444' : '#38bdf8');
+      poly.setAttribute('stroke', lastScore >= thresh ? '#ef4444' : '#38bdf8');
     } else {
       poly.setAttribute('points', '');
     }
 
-    const frames = d.frames || [];
-    document.getElementById('frame-count').textContent = `${frames.length} frames`;
-    document.getElementById('trace-body').innerHTML = frames.map(f => {
-      const v = (f.verdict || f.action || 'ALLOW').toUpperCase();
-      const cls = v === 'DROP' || v === 'BLOCK' ? 'act-BLOCK' : (v === 'ALLOW' ? 'act-ALLOW' : 'act-INFO');
-      const sc = Number(f.anomaly_score ?? 0).toFixed(3);
-      return `
-        <tr>
-          <td>${f.time}</td>
-          <td>${f.id}</td>
-          <td>${f.pci || f.type || '-'}</td>
-          <td>${f.bytes || f.data || ''}</td>
-          <td>${sc}</td>
-          <td class="${cls}">${v}</td>
-        </tr>
-      `;
-    }).join('');
+    lastFrames = d.frames || [];
+    if (!tracePaused) {
+      renderFrames(lastFrames, thresh);
+    }
   };
 </script>
 </body>

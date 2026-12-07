@@ -1,0 +1,27 @@
+\chapter{Conclusion and Future Scope}
+\label{chap:conclution}
+
+\section{Summary of Work and Key Takeaways}
+This project designed, implemented, and empirically evaluated a four-mode ISO 15765-2 (\texttt{vcan0}) diagnostic digital twin and hybrid intrusion detection framework (\texttt{Unprotected}, \texttt{Elantra Stock}, \texttt{FSM Guard}, and \texttt{Active ML}) targeting transport-layer denial-of-diagnostic-service attacks (\texttt{A1}--\texttt{A8} from Baek et al.~\cite{Baek2026}) and an unseen behavioral zero-day (\texttt{A9}).
+
+The principal takeaways from our experimental evaluation are:
+\begin{enumerate}
+    \item \textbf{Stock ECU Exposure to Framing Attacks:} Replicating the 2021 Hyundai Elantra CN7 stack (\texttt{Elantra Stock}) confirms that while unsolicited Flow Control (\texttt{A1}--\texttt{A3}, \texttt{A7}) and bus floods (\texttt{A8}) are mitigated (95.0\%--100.0\% delivery), oversized First Frames (\texttt{A4}: 4095\,B, 0.0\% delivery), wrong-sequence Consecutive Frames (\texttt{A5}: 5.0\%), and mid-transfer Single Frame hijacks (\texttt{A6}: 5.0\%) bypass stock checks and stall diagnostic fault-code readout.
+    \item \textbf{Deterministic FSM Guard Efficiency and Blind Spot:} The C11 \texttt{FSM Guard} enforces strict ISO 15765-2 state transitions (\texttt{IDLE}, \texttt{RX\_ACTIVE}, \texttt{TX\_WAIT\_FC}), bounded PDU allocation ($\le 256$\,B), \texttt{WFTmax = 3}, and Flow Control locking with $\approx 1.5\,\mu\text{s}$ in-process validation overhead ($499.42\,\mu\text{s}$ end-to-end SocketCAN + UDP round-trip, $1,756$\,KB \texttt{VmRSS}), achieving 95.0\%--100.0\% delivery across \texttt{A1}--\texttt{A8}. However, because \texttt{A9} (\texttt{0x28 0x03 0x01} / \texttt{0x10 0x02}) uses syntactically valid Single Frames, any purely syntactic FSM is structurally bypassed (0.0\% delivery).
+    \item \textbf{Zero-Day Behavioral Defense via Active ML:} Streaming \texttt{HalfSpaceTrees} ($15$ trees, height $5$, $\tau = 0.62$) over six continuous behavioral features achieves \textbf{94.64\% aggregate UDS delivery}, \textbf{92.78\% attack block rate}, \textbf{100.0\% A9 zero-day detection} with \textbf{2.0\% baseline FPR} (\textbf{0.9986 AUROC}, \textbf{0.9882 Precision}, \textbf{0.9570 F1}) without any offline attack dataset or hardcoded UDS/ISO-TP rule flags.
+\end{enumerate}
+
+\section{Limitations}
+\begin{itemize}
+    \item \textbf{Virtual CAN (\texttt{vcan0}) Abstraction:} Linux SocketCAN \texttt{vcan0} provides deterministic frame delivery without physical CAN bus arbitration, bit-stuffing, or transceiver electrical fault injection.
+    \item \textbf{IPC Serialization Overhead in Active ML:} Querying the Python \texttt{river} daemon over \texttt{/tmp/isotp\_ml.sock} increases end-to-end mean per-frame latency from $499.42\,\mu\text{s}$ (\texttt{FSM Guard}) to $997.34\,\mu\text{s}$ (\texttt{Active ML}).
+    \item \textbf{Single-ECU Diagnostic Scope:} The current bench models a single physical diagnostic pair (\texttt{0x7E0}/\texttt{0x7E8}) rather than concurrent multi-ECU gateway routing.
+\end{itemize}
+
+\section{Deployment Roadmap}
+Building on the embedded driver foundation (STM32 SPI/I2C/UART) and MG ZS EV subsystem study completed at the MG-RVCE CoE-EV, future work will pursue three deployment milestones:
+\begin{enumerate}
+    \item \textbf{Bare-Metal STM32 / NXP S32K Port:} Transpile the 15-tree \texttt{HalfSpaceTrees} scoring and \texttt{FSM Guard} state machine into pure fixed-point C11 firmware running directly on Cortex-M4/M7 or S32K144 automotive microcontrollers, eliminating Unix socket IPC overhead.
+    \item \textbf{CAN-FD (ISO 15765-2:2024) Extension:} Extend PDU length validation and behavioral entropy features to 64-byte CAN-FD frames and 32-bit First Frame escape lengths ($> 4095$\,B).
+    \item \textbf{MG ZS EV Hardware Bench Validation:} Deploy the hybrid guard onto a physical CAN-USB/SocketCAN bridge connected to the CoE-EV MG ZS EV diagnostic port to monitor live UDS traffic across the BMS, OBC, EDU, PDU, and PEB controllers under ISO/SAE 21434~\cite{ISO21434} compliance testing.
+\end{enumerate}

@@ -1,0 +1,196 @@
+\chapter{System Design and Architecture}
+\label{chap:design}
+
+\section{End-to-End 3-Node \texttt{vcan0} Digital Twin Architecture}
+To evaluate ISO~15765-2 vulnerabilities and defense mechanisms safely without risking physical vehicle hardware, we design a Linux SocketCAN (\texttt{PF\_CAN}, \texttt{vcan0}) digital twin comprising three concurrent nodes, an out-of-band streaming Machine Learning (ML) daemon, and a real-time web observability server. The complete 4-mode architecture is depicted in Fig.~\ref{fig:arch_twin}.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.96\textwidth}{!}{%
+\begin{tikzpicture}[
+    >=Stealth,
+    node distance=1.2cm and 1.5cm,
+    box/.style={draw=#1!70!black, fill=#1!8, rounded corners=3pt, thick, align=center, minimum height=1.1cm, minimum width=2.9cm, font=\small},
+    bus/.style={draw=darkgray, fill=gray!12, rounded corners=2pt, thick, align=center, minimum height=0.75cm, minimum width=11.6cm, font=\small\bfseries},
+    daemon/.style={draw=teal!75!black, fill=teal!8, rounded corners=3pt, thick, align=center, minimum height=1.2cm, minimum width=3.5cm, font=\small},
+    lbl/.style={font=\scriptsize, fill=white, inner sep=1.5pt, align=center}
+]
+    % Top CAN Nodes
+    \node[box=blue] (scanner) {\textbf{Diagnostic Scanner}\\\texttt{diag\_scanner} (\texttt{0x7E0})\\800\,ms UDS Poller};
+    \node[box=red, right=1.35cm of scanner] (attacker) {\textbf{Adversarial Injector}\\\texttt{attacker} (\texttt{A1}--\texttt{A9})\\ISO-TP / Zero-Day};
+    \node[box=orange, right=1.35cm of attacker] (ecu) {\textbf{Elantra ECU Twin}\\\texttt{ecu\_node} (\texttt{0x7E8})\\4-Mode Defense Engine};
+
+    % Virtual CAN Bus
+    \node[bus=black, below=1.05cm of attacker] (vcan) {Linux SocketCAN Virtual Bus (\texttt{vcan0} --- \texttt{PF\_CAN} / \texttt{SOCK\_RAW})};
+
+    % Connections to vcan0
+    \draw[<->, thick, blue!70!black] (scanner.south) -- node[lbl, left=3pt] {\texttt{0x7E0 / 0x7E8}} (scanner.south |- vcan.north);
+    \draw[->, thick, red!75!black] (attacker.south) -- node[lbl, right=3pt] {Injected Frames} (attacker.south |- vcan.north);
+    \draw[<->, thick, orange!80!black] (ecu.south) -- node[lbl, right=3pt] {4-Mode RX/TX} (ecu.south |- vcan.north);
+
+    % Bottom Daemons (generous clearance below vcan0)
+    \node[daemon=violet, below=2.0cm of scanner] (dash) {\textbf{OEM Web Dashboard}\\\texttt{dashboard\_server.py}\\FastAPI + SSE (\texttt{:8080})};
+    \node[daemon=teal, below=2.0cm of ecu] (ml) {\textbf{Active ML Daemon}\\\texttt{online\_ml\_ids.py}\\River \texttt{HalfSpaceTrees}};
+
+    % IPC & Telemetry Links (non-overlapping)
+    \draw[<->, thick, teal!80!black] (ecu.south east) -- ++(0.35,-0.55) |- node[lbl, pos=0.35, right=2pt] {Unix Socket\\\texttt{/tmp/isotp\_ml.sock}\\(6 features $\leftrightarrow$ verdict)} (ml.east);
+    \draw[->, thick, dashed, violet!75!black] (ecu.south west) -- ++(0,-0.85) -| node[lbl, pos=0.25, above=2pt] {UDP \texttt{9999} Telemetry} (dash.north east);
+    \draw[->, thick, dashed, teal!75!black] (ml.west) -- node[lbl, above=2pt] {UDP \texttt{9999} \texttt{ml\_metrics}} (dash.east);
+    \draw[->, thick, densely dotted, purple!80!black] (dash.north) -- node[lbl, pos=0.45, left=3pt] {UDP \texttt{9998}:\\\texttt{SET\_MODE:<mode>}} (dash.north |- vcan.south) -- ++(0,-0.35) -| ([xshift=-0.55cm]ecu.south);
+\end{tikzpicture}%
+}
+\caption{End-to-end 3-node \texttt{vcan0} digital twin architecture, out-of-band Unix socket ML IPC, and UDP control/telemetry planes.}
+\label{fig:arch_twin}
+\end{figure}
+
+The ECU digital twin (\texttt{ecu\_node}) operates in one of four selectable security modes synchronized in real time over UDP port \texttt{9998} from the dashboard backend:
+\begin{enumerate}
+    \item \textbf{Unprotected (\texttt{unprotected}):} Accepts all ISO-TP frames without protocol validation, exposing the full attack surface across \texttt{A1}--\texttt{A9}.
+    \item \textbf{Elantra Stock (\texttt{elantra}):} Replicates the empirical behavior of the production 2021 Hyundai Elantra CN7 gateway/ECU stack---ignoring unsolicited Flow Control frames (\texttt{A1}--\texttt{A3}, \texttt{A7}) and high-priority bus floods on \texttt{0x050} (\texttt{A8}), while remaining vulnerable to oversized First Frames (\texttt{A4}), Sequence Number desynchronization (\texttt{A5}), mid-transfer Single Frame/First Frame overwrites (\texttt{A6}), and valid-frame UDS silencing (\texttt{A9}).
+    \item \textbf{FSM Guard (\texttt{fsm}):} Enforces a deterministic ISO~15765-2 Finite State Machine that blocks all framing, flow-control, and flood attacks (\texttt{A1}--\texttt{A8}) in $\approx 1.5\,\mu\text{s}$, but passes valid Single-Frame UDS payloads such as \texttt{A9}.
+    \item \textbf{Active ML (\texttt{ml}):} Queries the streaming \texttt{HalfSpaceTrees} daemon over \texttt{/tmp/isotp\_ml.sock} and drops frames whose behavioral anomaly score satisfies $s(\mathbf{x}) \ge 0.62$, neutralizing zero-day \texttt{A9} bursts.
+\end{enumerate}
+Crucially, \texttt{ecu\_node} queries \texttt{/tmp/isotp\_ml.sock} on \emph{every} incoming frame across all four modes so the online model learns normal diagnostic traffic continuously in the background from startup, enforcing drops only when \texttt{g\_mode == MODE\_ML}.
+
+\section{Deterministic ISO 15765-2 Finite State Machine (\texttt{FSM Guard})}
+In \texttt{fsm} mode, \texttt{ecu\_node} maintains independent, strictly coupled receive (\texttt{RX}) and transmit (\texttt{TX}) state machines governed by ISO~15765-2:2024 invariants. Fig.~\ref{fig:fsm_guard} illustrates the state transitions and defensive guards.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.96\textwidth}{!}{%
+\begin{tikzpicture}[
+    >=Stealth,
+    node distance=1.8cm and 2.8cm,
+    state/.style={draw=blue!75!black, fill=blue!7, ellipse, thick, minimum width=2.5cm, minimum height=1.0cm, align=center, font=\small\bfseries},
+    block/.style={draw=red!75!black, fill=red!8, rounded corners=2pt, thick, align=center, font=\scriptsize, inner sep=5pt},
+    edge/.style={font=\scriptsize, align=center}
+]
+    % RX FSM
+    \node[state] (rx_idle) {\texttt{RX\_IDLE}};
+    \node[state, right=3.6cm of rx_idle] (rx_active) {\texttt{RX\_ACTIVE}};
+    \node[block, below=1.25cm of rx_active] (rx_drop) {Drop Frame (\texttt{BLOCKED})\\Preserve Active RX Buffer};
+
+    \draw[->, thick] (rx_idle) -- node[edge, above] {Valid \texttt{FF}, $\text{len} \le 256$\\Send \texttt{FC(CTS)}} (rx_active);
+    \draw[->, thick] (rx_active) to[bend left=24] node[edge, below] {Final \texttt{CF} ($\text{rx\_len} = \text{total\_len}$)\\or $N_{\text{Cr}} > 1000\,\text{ms}$ timeout} (rx_idle);
+    \draw[->, thick, loop above] (rx_active) to node[edge, above] {Valid \texttt{CF} with $\text{SN} = \text{expected\_sn}$\\$\text{expected\_sn} \leftarrow (\text{SN}+1) \bmod 16$} (rx_active);
+    \draw[->, thick, red!75!black, dashed] (rx_active) -- node[edge, right=3pt] {Spoofed \texttt{CF} ($\text{SN} \neq \text{expected\_sn}$): \texttt{A5}\\Unsolicited \texttt{SF}/\texttt{FF} while locked: \texttt{A6}} (rx_drop);
+    \draw[->, thick, red!75!black, dashed] (rx_idle) |- node[edge, near start, left=2pt] {$\text{len} > 256$: \texttt{A4}} (rx_drop);
+
+    % TX FSM (extra vertical separation from rx_drop)
+    \node[state, below=4.5cm of rx_idle] (tx_idle) {\texttt{TX\_IDLE}};
+    \node[state, right=2.9cm of tx_idle] (tx_wait) {\texttt{TX\_WAIT\_FC}};
+    \node[state, right=2.9cm of tx_wait] (tx_send) {\texttt{TX\_SENDING\_CF}};
+
+    \draw[->, thick] (tx_idle) -- node[edge, above] {Multi-frame UDS\\Send \texttt{FF}} (tx_wait);
+    \draw[->, thick] (tx_wait) -- node[edge, above] {Valid \texttt{FC(CTS)}\\Clamp $\text{ST}_{\min} \le 20\,\text{ms}$} (tx_send);
+    \draw[->, thick] (tx_send) to[bend left=22] node[edge, below=2pt] {All \texttt{CF}s transmitted} (tx_idle);
+    \draw[->, thick, loop above] (tx_wait) to node[edge, above=2pt] {\texttt{FC(WAIT)}, $\text{wft} \le 3$\\(\texttt{WFTmax} guard)} (tx_wait);
+    \draw[->, thick, red!75!black, dashed] (tx_idle) to[loop left] node[edge, left=2pt] {Unsolicited \texttt{FC}\\(\texttt{A1}--\texttt{A3}, \texttt{A7}): Drop} (tx_idle);
+\end{tikzpicture}%
+}
+\caption{Deterministic ISO~15765-2 \texttt{RX} and \texttt{TX} Finite State Machines implemented in \texttt{FSM Guard} mode.}
+\label{fig:fsm_guard}
+\end{figure}
+
+Formally, let $s_{\text{rx}} \in \{\texttt{RX\_IDLE}, \texttt{RX\_ACTIVE}\}$ and $s_{\text{tx}} \in \{\texttt{TX\_IDLE}, \texttt{TX\_WAIT\_FC}, \texttt{TX\_SENDING\_CF}\}$ denote the instantaneous session states. The \texttt{FSM Guard} enforces five deterministic invariants:
+\begin{itemize}
+    \item \textbf{Buffer Bound (\texttt{A4}):} A First Frame declaring payload length $L_{\text{ff}}$ is accepted iff $8 \le L_{\text{ff}} \le L_{\max}$, where $L_{\max} = \texttt{MAX\_VALID\_PDU\_LEN} = 256$\,bytes.
+    \item \textbf{SN Continuity Without Session Abort (\texttt{A5}):} In \texttt{RX\_ACTIVE}, a Consecutive Frame with sequence number $\text{SN} \in \{0,\dots,15\}$ is accepted iff $\text{SN} = \text{SN}_{\text{exp}}$. Injected frames with $\text{SN} \neq \text{SN}_{\text{exp}}$ are dropped \emph{without} resetting $s_{\text{rx}}$ or clearing the reassembly buffer, allowing legitimate frames to complete.
+    \item \textbf{RX Session Locking (\texttt{A6}):} While $s_{\text{rx}} = \texttt{RX\_ACTIVE}$, any incoming Single Frame (\texttt{SF}) or First Frame (\texttt{FF}) is rejected immediately (\texttt{BLOCKED\_BY\_FSM\_A6\_RX\_LOCKED}), preventing mid-transfer buffer overwrite.
+    \item \textbf{Flow Control State \& $\text{ST}_{\min}$ Clamping (\texttt{A1}--\texttt{A3}, \texttt{A7}):} Flow Control frames are accepted only when $s_{\text{tx}} = \texttt{TX\_WAIT\_FC}$. Excessive \texttt{FC(WAIT)} frames are bounded by $\texttt{MAX\_WFT\_WAIT} = 3$, and requested separation time is clamped to $\min(\text{ST}_{\min}, 20\,\text{ms})$ ($\texttt{STMIN\_CLAMP\_MAX\_MS} = 20\,\text{ms}$), with default $\texttt{STMIN\_DEFAULT\_MS} = 5\,\text{ms}$.
+    \item \textbf{Congestion Resilience (\texttt{A8}):} High-priority flood frames (e.g., \texttt{0x050}) exceeding $\texttt{FLOOD\_MAX\_FRAMES} = 25$ within $\texttt{FLOOD\_WINDOW\_MS} = 50\,\text{ms}$ trigger congestion mode, extending $N_{\text{Bs}}/N_{\text{Cr}}$ timeouts by $\texttt{CONGESTION\_EXT\_MS} = 500\,\text{ms}$ (base $1000\,\text{ms}$) so legitimate UDS transactions do not prematurely abort.
+\end{itemize}
+
+\section{Streaming Behavioral Online ML Pipeline (\texttt{Active ML})}
+Because zero-day attack \texttt{A9} uses valid ISO-TP Single Frames (\texttt{03 28 03 01 ...} and \texttt{02 10 02 ...}) with high-entropy padding at irregular burst intervals ($15$--$45\,\text{ms}$), it satisfies every syntactic rule of the \texttt{FSM Guard}. To detect such behavioral anomalies without any hardcoded ISO-TP length, SN, or UDS SID rules, \texttt{ecu\_node} extracts a 6-dimensional continuous behavioral feature vector $\mathbf{x}_t \in \mathbb{R}^6$ for every incoming CAN frame at time $t_n$:
+
+\begin{align}
+x_{1} &= \Delta t_{\text{bus}} \quad (\text{bus inter-arrival time in }\mu\text{s}), \label{eq:feat_iat} \\
+x_{2} &= \frac{\Delta t_{\text{bus}}}{\bar{\Delta t}_{\text{id}, 20}}, \quad \text{where } \bar{\Delta t}_{\text{id}, 20} = \frac{1}{\min(m, 20)} \sum_{j=1}^{\min(m,20)} \Delta t_{\text{bus}}^{(j)}, \label{eq:feat_iat_ratio} \\
+x_{3} &= \left|\{k : t_n - t_k \le 50\,\text{ms}\}\right| \quad (\texttt{bus\_density\_50ms}), \label{eq:feat_density} \\
+x_{4} &= H(\mathbf{b}) = -\sum_{v \in \text{uniq}(\mathbf{b})} p(v)\log_2 p(v) \quad (\texttt{payload\_entropy} \in [0, 3]\,\text{bits}), \label{eq:feat_entropy} \\
+x_{5} &= \frac{1}{8 \times 255}\sum_{i=0}^{7} \left| b_i^{(t)} - b_i^{(t-1)} \right|_{\text{same ID}} \quad (\texttt{byte\_delta\_norm} \in [0, 1]), \label{eq:feat_delta} \\
+x_{6} &= \frac{1}{W - 1}\sum_{j=1}^{W-1} \mathbb{I}\!\left(\text{ID}_{n-j} \neq \text{ID}_{n-j-1}\right), \quad W = \min(n, 10) \quad (\texttt{id\_switch\_rate}). \label{eq:feat_switch}
+\end{align}
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.96\textwidth}{!}{%
+\begin{tikzpicture}[
+    >=Stealth,
+    node distance=0.8cm and 0.9cm,
+    stage/.style={draw=teal!75!black, fill=teal!7, rounded corners=3pt, thick, align=center, minimum height=1.15cm, minimum width=2.35cm, font=\small},
+    dec/.style={draw=orange!80!black, fill=yellow!12, diamond, aspect=2.0, thick, align=center, font=\scriptsize\bfseries, inner sep=2pt},
+    out/.style={draw=#1!75!black, fill=#1!10, rounded corners=3pt, thick, align=center, minimum height=0.9cm, minimum width=2.45cm, font=\scriptsize\bfseries}
+]
+    \node[stage] (feat) {\textbf{6 Behavioral Features}\\$\mathbf{x}_t \in \mathbb{R}^6$\\(\texttt{ecu\_node.c})};
+    \node[stage, right=of feat] (scale) {\textbf{Online Scaling}\\\texttt{MinMaxScaler}\\$z_k \in [0.4, 0.6]$};
+    \node[stage, right=of scale] (hst) {\textbf{Half-Space Trees}\\$T=15, h=5, w=40$\\Score $s(\mathbf{x}_t) \in [0,1]$};
+    \node[dec, right=of hst] (gate) {$n < 40$ or\\$s(\mathbf{x}_t) < 0.62$?};
+
+    \node[out=green, above right=0.65cm and 0.85cm of gate] (pass) {\texttt{PASS} Verdict\\Update Model (\texttt{learn\_one})};
+    \node[out=red, below right=0.65cm and 0.85cm of gate] (drop) {\texttt{DROP} Verdict\\No Update (No Poison)};
+
+    \draw[->, thick] (feat) -- (scale);
+    \draw[->, thick] (scale) -- (hst);
+    \draw[->, thick] (hst) -- (gate);
+    \draw[->, thick, green!60!black] (gate.north) |- node[pos=0.72, above, font=\scriptsize] {Yes} (pass.west);
+    \draw[->, thick, red!75!black] (gate.south) |- node[pos=0.72, below, font=\scriptsize] {No ($s \ge 0.62$)} (drop.west);
+    \draw[->, thick, dashed, teal!75!black] (pass.north) -- ++(0,0.45) -| node[pos=0.25, above, font=\scriptsize] {Online Adaptation} (scale.north);
+\end{tikzpicture}%
+}
+\caption{Streaming \texttt{MinMaxScaler} + \texttt{HalfSpaceTrees} anomaly detection pipeline with poison-resistant online learning.}
+\label{fig:ml_pipeline}
+\end{figure}
+
+As shown in Fig.~\ref{fig:ml_pipeline}, \texttt{online\_ml\_ids.py} processes $\mathbf{x}_t$ in two phases using River's \texttt{MinMaxScaler} and \texttt{HalfSpaceTrees} ($T = 15$ trees, height $h = 5$, window size $w = 40$, seed $42$):
+\begin{enumerate}
+    \item \textbf{Interior Min-Max Scaling:} To ensure normal diagnostic frames cluster in the interior of each Half-Space Tree's $[0, 1]$ split domain while out-of-distribution bursts separate into outer leaf partitions, each scaled coordinate $\tilde{x}_k = \frac{x_k - \min_k}{\max_k - \min_k}$ is mapped into $[0.4, 0.6]$:
+    \begin{equation}
+    z_k = \begin{cases}
+    0.5 & \text{if } \max_k = \min_k \text{ and } x_k = \min_k, \\
+    \mathbb{I}(x_k > \min_k) & \text{if } \max_k = \min_k \text{ and } x_k \neq \min_k, \\
+    \operatorname{clip}\!\left(0.4 + 0.2\,\tilde{x}_k,\; 0,\; 1\right) & \text{if } \max_k > \min_k.
+    \end{cases}
+    \end{equation}
+    \item \textbf{Mass-Profile Anomaly Scoring:} Each tree $t \in \{1, \dots, 15\}$ accumulates reference window mass $r(\nu)$ and scores $\mathbf{z}$ from root to leaf, terminating early when $r(\nu) < 0.1\,w = 4.0$:
+    \begin{equation}
+    \text{walk\_score}_t(\mathbf{z}) = \sum_{d=0}^{d_{\text{stop}}} r(\nu_d)\,2^d, \qquad
+    s(\mathbf{x}_t) = 1 - \frac{\sum_{t=1}^{T} \text{walk\_score}_t(\mathbf{z})}{s_{\max}} \in [0, 1].
+    \end{equation}
+    \item \textbf{Live Warmup and Poison-Resistant Adaptation:} During the first $N_w = 40$ live frames (\texttt{WARMUP} phase), every frame updates both \texttt{scaler.learn\_one} and \texttt{hst.learn\_one} and returns \texttt{PASS}. Once $n \ge 40$ (\texttt{ACTIVE} phase), frames with $s(\mathbf{x}_t) \ge \tau$ ($\tau = 0.62$) return \texttt{DROP} \emph{without} calling \texttt{learn\_one}, preventing adversarial poisoning of the reference mass profile. Normal frames ($s(\mathbf{x}_t) < 0.62$) return \texttt{PASS} and continue adapting the model online.
+\end{enumerate}
+
+\section{System Parameter Summary}
+Table~\ref{tab:design_params} consolidates the exact protocol, behavioral, and ML hyperparameters implemented in \texttt{isotp\_common.h}, \texttt{ecu\_node.c}, and \texttt{online\_ml\_ids.py}.
+
+\begin{table}[htbp]
+\centering
+\caption{ISO-TP FSM Guard and Active ML System Configuration}
+\label{tab:design_params}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{l X c}
+\toprule
+\textbf{Subsystem} & \textbf{Parameter} & \textbf{Configured Value} \\
+\midrule
+\multirow{4}{*}{SocketCAN Bus} & Virtual Interface & \texttt{vcan0} (\texttt{PF\_CAN}, \texttt{SOCK\_RAW}) \\
+& Diagnostic Request / Response IDs & \texttt{0x7E0} / \texttt{0x7E8} \\
+& High-Priority Flood ID (\texttt{A8}) & \texttt{0x050} \\
+& Scanner Polling Period & $800\,\text{ms}$ (\texttt{0x19 0x02 0x09}, \texttt{0x22 0xF1 0x90}) \\
+\midrule
+\multirow{5}{*}{FSM Guard} & Max Valid PDU Length (\texttt{MAX\_VALID\_PDU\_LEN}) & $256$\,bytes \\
+& Max Wait Frames (\texttt{MAX\_WFT\_WAIT}) & $3$ frames \\
+& $\text{ST}_{\min}$ Default / Clamp Max & $5\,\text{ms}$ / $20\,\text{ms}$ \\
+& Base $N_{\text{Bs}} / N_{\text{Cr}}$ Timeouts & $1000\,\text{ms}$ ($+500\,\text{ms}$ on congestion) \\
+& Flood Window / Threshold (\texttt{A8}) & $50\,\text{ms}$ / $>25$ frames \\
+\midrule
+\multirow{6}{*}{Active ML (\texttt{River})} & Feature Space Dimension & $6$ continuous behavioral features \\
+& Ensemble Trees ($T$) / Tree Height ($h$) & $15$ trees / height $5$ (\texttt{seed=42}) \\
+& Reference Window / Live Warmup ($w = N_w$) & $40$ frames \\
+& Anomaly Decision Threshold ($\tau$) & $0.62$ \\
+& IPC Socket / Timeout & \texttt{/tmp/isotp\_ml.sock} / $5\,\text{ms}$ \\
+& Telemetry / Control UDP Ports & \texttt{127.0.0.1:9999} / \texttt{127.0.0.1:9998} \\
+\bottomrule
+\end{tabularx}
+\end{table}

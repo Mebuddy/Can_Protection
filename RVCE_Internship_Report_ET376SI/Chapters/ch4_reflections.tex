@@ -1,0 +1,26 @@
+\chapter{Reflections}
+\label{chap:reflections}
+
+\section{Technical Knowledge Acquired}
+\label{sec:tech_knowledge}
+Completing this internship at the MG-RVCE Center of Excellence in Electric Vehicle Technology (CoE-EV) bridged embedded automotive systems, transport-layer cybersecurity, and streaming machine learning:
+
+\begin{itemize}
+    \item \textbf{Linux SocketCAN (\texttt{PF\_CAN}) C11 Systems Programming:} Gained hands-on proficiency in configuring virtual CAN interfaces (\texttt{vcan0}), writing non-blocking \texttt{poll()}-driven raw SocketCAN daemons (\texttt{ecu\_node.c}, \texttt{diag\_scanner.c}, \texttt{attacker.c}), and managing POSIX monotonic timers (\texttt{CLOCK\_MONOTONIC}) and Unix domain socket IPC (\texttt{/tmp/isotp\_ml.sock}) with strict $5\,\text{ms}$ fail-safe timeouts.
+    \item \textbf{ISO 15765-2:2024 Deterministic FSM Design:} Mastered ISO-TP frame segmentation (\texttt{SF}, \texttt{FF}, \texttt{CF}, \texttt{FC}), flow-control timing parameters ($N_{As}, N_{Ar}, N_{Bs}, N_{Cr}$), and defensive state-machine invariants (\texttt{MAX\_VALID\_PDU\_LEN = 256}, sequence-number continuity without session abort, RX session locking, \texttt{WFTmax = 3}, and \texttt{STmin} clamping) executing in $\approx 1.5\,\mu\text{s}$ in-process overhead.
+    \item \textbf{Streaming Behavioral Anomaly Detection (\texttt{river}):} Learned to engineer purely behavioral, rule-free CAN features (\texttt{iat\_us}, \texttt{iat\_ratio}, \texttt{bus\_density\_50ms}, \texttt{payload\_entropy}, \texttt{byte\_delta\_norm}, \texttt{id\_switch\_rate}) and deploy \texttt{MinMaxScaler} + \texttt{HalfSpaceTrees} ($15$ trees, height $5$, $\tau = 0.62$) with 40-frame live warmup and poison-resistant \texttt{learn\_one} gating to catch unseen zero-days (\texttt{A9}).
+    \item \textbf{Real-Time Telemetry and OEM Dashboard Engineering:} Built a FastAPI + Server-Sent Events (SSE) backend (\texttt{dashboard\_server.py}) with a Single Source of Truth mode controller (\texttt{SET\_MODE:<mode>} over UDP 9998), UDP port 9999 telemetry ingestion, and a 5-column human-readable Frame Analyzer.
+    \item \textbf{Electric Vehicle Diagnostic Security:} Connected Week~1--4 MG ZS EV subsystem training (\texttt{BMS}, \texttt{OBC}, \texttt{EDU}, \texttt{PDU}, \texttt{PEB}) and STM32 peripheral driver fundamentals (SPI, I2C, UART) to real-world UDS (\texttt{0x10}, \texttt{0x19}, \texttt{0x22}, \texttt{0x28}) attack surfaces and ISO/SAE 21434 cybersecurity engineering.
+\end{itemize}
+
+\section{Soft Skills Acquired}
+\label{sec:soft_skills}
+Alongside technical depth, the internship strengthened essential engineering and professional competencies:
+
+\begin{itemize}
+    \item \textbf{Technical Documentation and Visualization:} Learned to translate low-level C11 state machines, packet captures, and empirical metrics into structured IEEE/RVCE LaTeX reports, publication-grade 300\,DPI Matplotlib figures, and native TikZ architectural diagrams.
+    \item \textbf{Experimental Rigor and Data Reconciliation:} Practiced designing reproducible evaluation harnesses (\texttt{evaluate\_and\_plot.py}) across 100-poll baselines and 20-trial attack sweeps, ensuring mathematical consistency between raw trial logs, ROC/AUROC curves, and confusion matrices.
+    \item \textbf{Cross-Layer Root-Cause Debugging:} Developed systematic debugging habits across C11 SocketCAN processes, Python IPC daemons, and browser SSE event streams, isolating subtle timing, state-synchronization, and telemetry-truncation bugs.
+    \item \textbf{Mentor Collaboration:} Worked closely with Department Mentor Prof.~Mahalakshmi M~N and CoE Mentor Dr.~Shanthi P to align weekly hardware/software milestones with academic evaluation criteria and industry EV standards.
+    \item \textbf{Live Demonstration Communication:} Refined the ability to present complex transport-layer exploits and zero-day ML defenses clearly to evaluators using a structured 4-step live dashboard walkthrough.
+\end{itemize}
